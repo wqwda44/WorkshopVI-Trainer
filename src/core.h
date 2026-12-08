@@ -219,7 +219,7 @@ uint32_t accent2();
 
 struct Settings {
     float x = 0.045f, y = 0.085f, width = 0.370f;
-    int accent = 4;
+    int accent = 6;  // Vice Night
     bool showLogo = false;
     bool snow = false;
     float textNudge = 0.0f;
@@ -256,6 +256,7 @@ bool capturingKey();
 // Kerosene\themes\*.ini file, in name order. settings.accent indexes this combined list.
 std::vector<std::string> themeNames();
 int themeCount();
+int defaultTheme();  // Vice Night
 std::string themeFile(int idx);           // "" for a built-in theme
 int themeByFile(const std::string& file); // -1 if that file isn't there
 int reloadThemes();                       // re-scan themes\ (also done whenever the menu opens); returns how many

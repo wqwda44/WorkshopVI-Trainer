@@ -251,4 +251,46 @@ bool giveItemRaw(const Ped& p, uint32_t item, uint64_t c3, uint64_t c4, uint64_t
 
 int slot() { return g_slot; }
 
+// Any of the game's async script tasks (worldsmith by worldsmithh's scriptspawn::run_task, re-implemented on this
+// file's machinery): `cells` are the native's arguments without the trailing type token, which is added here. The
+// task's two result cells come back in *out. Worker fiber only (waits). False when this script program has no task
+// type `typeHash` (the game's own scripts may own it on another thread).
+bool task(uint64_t typeHash, uint64_t nativeId, const std::vector<uint64_t>& cells, Entity* out, std::string* why) {
+    std::string w;
+    if (!why) why = &w;
+    if (!ready(why)) return false;
+    uint64_t prog = currentProgram();
+    if (!prog) { *why = "no script program found on any TLS slot"; return false; }
+    uint32_t token = tokenFor(prog, typeHash);
+    if (!token) { *why = "this script program has no such task type"; return false; }
+    nativeInit(nativeId);
+    for (uint64_t c : cells) nativePush64(c);
+    nativePush64(token);
+    uint64_t t = nativeCall()[0];
+    return finish(t, out, "task", why);
+}
+
+// The address of a type record (136 bytes, its hash at +0x10) in this thread's script program; 0 if it has none.
+uint64_t typeRecord(uint64_t typeHash) {
+    std::string why;
+    if (!ready(&why)) return 0;
+    const uint64_t prog = currentProgram();
+    if (!prog || !tokenFor(prog, typeHash)) return 0;
+    uint64_t tab = rd64(prog + 0x148);
+    uint32_t count = rd32(prog + 0x144);
+    for (uint32_t i = 0; i < count && i < 64; ++i) {
+        uint64_t e = tab + i * 24ull;
+        if (!readable(e, 24)) break;
+        uint64_t recs = rd64(rd64(e) + 0x30);
+        uint32_t base = rd32(e + 0x10), end = rd32(e + 0x14);
+        if (!recs || end <= base || end - base > 200000) continue;
+        for (uint32_t t = 0; t < end - base; ++t) {
+            const uint64_t rec = recs + uint64_t(t) * 136;
+            if (!readable(rec, 0x78)) break;
+            if (*reinterpret_cast<uint64_t*>(rec + 0x10) == typeHash) return rec;
+        }
+    }
+    return 0;
+}
+
 }  // namespace vspawn

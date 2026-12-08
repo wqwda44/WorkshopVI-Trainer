@@ -42,6 +42,7 @@ const Accent kAccents[] = {
     {"Sunset Drive", 0xFF8A3DFF, 0xFF3E7EFF},
     {"Workshop Mint", 0x74E6B8FF, 0x82C9C4FF},
     {"Christmas (Limited)", 0xFF3B4EFF, 0x34D67AFF},  // holiday edition: red-green banner, snow, candy-cane title bar
+    {"Vice Night", 0xFF4FA3FF, 0x35E8F0FF},           // 0.11 default: sunset banner, night-purple panels, neon frame
 };
 
 // Everything a theme file (Kerosene\themes\*.ini) can set. X(variable, default, key in the theme file).
@@ -77,9 +78,10 @@ constexpr float CharW = 0.56f;  // average advance of Segoe UI Semibold, em
 }  // namespace th
 }  // namespace
 
-const char* const kAccentNames[] = {"Vice Violet", "Neon Pink", "Ocean Cyan", "Sunset Drive", "Workshop Mint", "Christmas (Limited)"};
-const int kAccentCount = 6;
+const char* const kAccentNames[] = {"Vice Violet", "Neon Pink", "Ocean Cyan", "Sunset Drive", "Workshop Mint", "Christmas (Limited)", "Vice Night"};
+const int kAccentCount = 7;
 const int kChristmasAccent = 5;
+const int kViceNightAccent = 6;
 
 // ---- custom themes: Kerosene\themes\*.ini (see themes\README.txt) ----
 namespace {
@@ -161,6 +163,20 @@ void applyTheme() {
         const Accent& a = kAccents[std::max(0, idx)];
         g_acc = a.primary;
         g_acc2 = a.secondary;
+        if (idx == kViceNightAccent) {
+            // Vice Night: a Vice City sunset over the banner, deep night-purple glass below, neon pink and cyan.
+            th::BannerTop = 0xFF4F8FFF;  th::BannerBottom = 0x5B2BC9FF;
+            th::TitleBar = 0x1B1030FA;   th::CrumbBar = 0x160D28F8;   th::Panel = 0x0F0A1CF0;
+            th::RowStripe = 0xFFFFFF06;  th::DescBg = 0x1A1031FA;     th::FooterBg = 0x0C0716FA;
+            th::Track = 0xFFFFFF1C;      th::Text = 0xF5EFFFFF;       th::TextSel = 0xFFFFFFFF;
+            th::TextDim = 0xC9BAE8FF;    th::TextMuted = 0x8F80B3FF;  th::Shadow = 0x000000C0;
+            th::On = 0x35E8F0FF;         th::Off = 0x8C7FA8FF;        th::TrackOff = 0x2D2044FF;
+            th::Exp = 0xFFB547FF;        th::NA = 0x6F648CFF;
+            th::Border = 0xFF4FA3B0;     th::BorderPx = 1.5f;
+            th::Glow = 0xFF4FA330;       th::GlowPx = 12.f;
+            g_look.bannerLines = true;
+            g_look.stripes = true;
+        }
         return;
     }
     if (idx - kAccentCount >= int(g_custom.size())) {  // the file went away
@@ -249,6 +265,7 @@ std::vector<std::string> themeNames() {
     for (const CustomTheme& t : g_custom) v.push_back(t.name);
     return v;
 }
+int defaultTheme() { return kViceNightAccent; }
 int themeCount() { return kAccentCount + int(g_custom.size()); }
 std::string themeFile(int idx) { return idx >= kAccentCount && idx < themeCount() ? g_custom[size_t(idx - kAccentCount)].file : ""; }
 int themeByFile(const std::string& file) {

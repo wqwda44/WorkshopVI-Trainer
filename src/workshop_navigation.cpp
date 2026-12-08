@@ -111,8 +111,21 @@ int buildMenu() {
     };
     ui::get(favoritesMenu).rebuild = [](ui::Menu& m) {
         m.info("Pin with Tab / Pad X", "Select a command in its section, then press Tab or gamepad X to add or remove it.");
-        for (const auto& entry : favorites) {
-            const int id = findMenu(entry.menu);
+        bool moved = false;
+        for (auto& entry : favorites) {
+            int id = findMenu(entry.menu);
+            auto has = [&](int menu) {
+                if (menu < 0) return false;
+                for (const auto& item : ui::get(menu).items)
+                    if (item.label == entry.label && command(item)) return true;
+                return false;
+            };
+            if (!has(id)) {  // the menu layout changed since it was pinned: look in every section
+                id = -1;
+                for (int other = 1; other < ui::menuCount() && id < 0; ++other)
+                    if (other != searchMenu && other != favoritesMenu && !ui::get(other).rebuild && has(other)) id = other;
+                if (id >= 0) { entry.menu = ui::get(id).title; moved = true; }  // remembered under its new section
+            }
             if (id < 0) continue;
             for (const auto& item : ui::get(id).items) {
                 if (item.label != entry.label || !command(item)) continue;
@@ -124,6 +137,7 @@ int buildMenu() {
                 break;
             }
         }
+        if (moved) save();
     };
     ui::get(0)
         .action("Search Commands...", "Type a feature name in Russian or English instead of browsing every section.", search)

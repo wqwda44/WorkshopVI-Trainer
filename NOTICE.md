@@ -9,3 +9,5 @@ The combined trainer is distributed under GPL-3.0-or-later and that attribution 
 The documentation and in-game About page visibly credit **worldsmith by worldsmithh**. Preserve this credit and the complete WorldSmith attribution notice when redistributing or adapting the transaction work.
 
 Controller isolation in `src/workshop_input_gate.*` is adapted from `core/src/padmenu.rs` of **worldsmith by worldsmithh**, at the same pinned commit. Workshop adds right-stick gating, separate code/data pages, guarded ownership, release handling and executable tests.
+
+WorkshopVI 0.11.0 additionally adapts WorldSmith gameplay methods in `src/workshop_worldsmith_port.cpp` and `src/workshop_worldsmith_port2.cpp` from **worldsmith by worldsmithh**, at the same pinned commit. The source headers describe the adapted features; the full WorldSmith notice and GPL terms remain applicable.

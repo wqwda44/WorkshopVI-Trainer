@@ -60,6 +60,7 @@ void load() {
     ui::reloadThemes();
     s.accent = std::max(0, std::min(ui::themeCount() - 1, ini.geti("accent", s.accent)));
     if (int t = ui::themeByFile(ini.get("theme_file")); t >= 0) s.accent = t;  // custom themes are kept by file name
+    if (ini.geti("style", 0) < 2) s.accent = ui::defaultTheme();  // 0.11: everyone moves to Vice Night once
     s.showLogo = ini.geti("show_logo", s.showLogo) != 0;
     s.snow = ini.geti("snow", s.snow) != 0;
     s.showHints = ini.geti("show_hints", s.showHints) != 0;
@@ -109,6 +110,7 @@ void flush() {
     ini.setf("menu_y", s.y);
     ini.setf("menu_width", s.width);
     ini.seti("accent", s.accent);
+    ini.seti("style", 2);
     ini.set("theme_file", ui::themeFile(s.accent));
     ini.seti("show_logo", s.showLogo);
     ini.seti("snow", s.snow);
@@ -133,6 +135,9 @@ void resetEffects() {
     noclip::off();
     firstperson::off();
     player::reset();
+    extras::reset();
+    wsport::reset();
+    wsport2::reset();
     weapons::reset();
     vehicles::reset();
     remote::reset();

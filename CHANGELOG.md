@@ -1,5 +1,69 @@
 # Kerosene changelog
 
+## Workshop Trainer 0.11.0-preview (2026-12-09)
+
+New in `src/workshop_extras.cpp`. Rows whose native is only corroborated/inferred in the NativeDB carry **EXP** until
+checked in game; a row whose native this build lacks shows **N/A**. Turn Everything Off switches all of it off.
+
+- **Character > Abilities & Movement:** Super Jump (EXP) with Jump Strength, protected from damage and ragdoll until you
+  land; Auto Heal (5% a second); Health Boost x2 / x5 / x10 (EXP, restores the model's own maximum); Seatbelt (EXP);
+  Clean Up and Always Clean (EXP); Put Out Fire (EXP).
+- **Vehicles > Doors, Lights & Autopilot (new):** open / close all doors, bonnet, boot, windows (EXP); Headlights
+  Always Off / On, Hazard Lights, Interior Light (EXP, follow you into the next vehicle and are undone on the one you
+  left); Auto Flip (on its roof for 1.5 s); Moon Car (EXP, no gravity); Autopilot: Drive to Waypoint, Cruise Around,
+  Stop, with speed and Careful / Rushed style (EXP).
+- **World > Chaos & Fun (new):** Chaos Radius; Explode Nearby Vehicles, Burst Nearby Tyres, Set Off Car Alarms, Set
+  Nearby Peds on Fire (EXP); Launch Nearby Vehicles, Kill Nearby Peds; Meteor Shower (never closer than 18 m), Black
+  Hole, Earthquake, Bouncy Cars, Stop All Chaos. You, players, your bodyguards, your current and last vehicle and
+  anything carrying them are always left alone.
+- **Character > Weapons > Fun Weapons & Airstrikes (new):** Silent Aim (EXP: while you shoot, an extra bullet hits
+  the ped nearest the crosshair; targets Everyone / Only Fighting You, field and damage), Vehicle Gun (shots fire
+  random cars from the camera), Vehicle Rain, Remove Thrown Vehicles (at most 10 such cars are kept, oldest removed
+  first), Airstrike on Waypoint and on Aimed Spot (never within 8 m of you).
+- **Vehicles > Doors, Lights & Autopilot:** Speed Limiter (EXP, 0 = off).
+- **Third batch:** Gravity Gun (aim at a vehicle to hold it where you aim, shoot to throw), Bullet Time (slow motion
+  while aiming), Ped Rain, Nitro and Car Jump on a chosen key while driving, Teleport Forward 10 m and Enter Nearest
+  Vehicle (Teleport & Bookmarks).
+- **Fourth batch.** Chaos & Fun: Hurricane (the game's am_hurricane weather, gale, lightning, traffic pushed by the
+  wind), Florida Man (a random event with a headline every 25-45 s: flying car, burning car, brawl, alligator, alarms,
+  exploding trunk, lightning, everyone flees), Road Rage (EXP: nearby drivers drive at you), Force Field. New World >
+  Challenges: Speed Bomb (arm above one speed, explode below another; banner and best time) and Bounty contracts (a
+  marked target 35-160 m away, 2 minutes, armed or fleeing, optional cash reward through the game transaction, EXP).
+  Movement & Abilities: Time Rewind (last 10 s of your path and health, on a chosen key).
+- **Ported from worldsmith by worldsmithh** (GPL-3.0-or-later, commit 7184204; src/workshop_worldsmith_port.cpp):
+  Bulletproof, Fireproof, Explosion-Proof, No Fall Damage, Stagger-Proof, Fast Health Regen, Infinite Focus, Police
+  Forgive You, Fire Ammo, Hide Game HUD (photo-mode HUD hiding; was N/A), No Black Bars, Skip Cutscenes, Auto-Retry on
+  Fail, and Vehicles > Fuel, Paint & Looks: fuel readout, Refuel, Infinite Fuel, the game's own Unlimited Nitrous,
+  Next / Random Paint and Finish (worldsmith's respray of the mod component; was N/A), Random Dirt Colour, Always
+  Clean, Make Filthy. Memory work checks the build and the routine bytes first and runs under SEH.
+- **More from worldsmith by worldsmithh** (src/workshop_worldsmith_port2.cpp): Clear Wanted and Heat (incidents, law
+  standing, witnesses, suspect records), Wanted Level +1, Suspect Stars with lock, Armour Vest (the game's outfit task
+  through a new generic vspawn::task), Player > Jason & Lucia (hold relationship and each one's temper), World > People
+  & NPCs: Freeze / Invincible / Flee / Calm / Angry / Release everyone within 30 m and Spawn Enemies x1 / x10 / x20,
+  Skip Mission Stage (EXP: the mission script event; only where this script thread owns its type), No Rain, Teleport
+  20 m Up, Bring Nearest Vehicle. Not ported yet: owned-car garages (inventory records) and random part tuning.
+- Vehicle Gun fires at once: four models are streamed in when it is switched on and three cars wait hidden under you
+  (frozen, invisible, no collision); the game's create took 0.3-4.5 s per car. Chaos actions leave those alone.
+- Super Jump rewritten: detected by the jump task or leaving the ground upward, held at the vertical speed for Jump
+  Height (metres), with a force fallback; the peak is logged (`extras: super jump peak`).
+- Not possible on 1.0.2.1: a camera-turning aimbot (no SET_GAMEPLAY_CAM_RELATIVE_HEADING) and a player weapon damage
+  multiplier (only AI damage modifiers exist).
+- **New menu layout.** Home: Search, Favorites, Quick Actions, Player, Weapons, Vehicles, World, Teleport & Map,
+  ESP & Camera, Settings. Player splits into Health & Protection, Movement & Abilities, Wanted & Police, Money and
+  Appearance & Model; Vehicles into Spawner, Repairs & Protection, Power & Speed, Driving Tricks, Doors Windows &
+  Lights, Autopilot, Remote, Factory Variants, Time Trials and Unsupported Customization (last); World into Time &
+  Weather, Traffic, People & NPCs, Chaos & Fun, Mission; First Person moves to ESP & Camera. Each menu is reached from
+  one place (Quick Actions excepted). Quick Actions adds Teleport to Waypoint and Enter Nearest Vehicle.
+- **Vice Night theme** (new default; settings move to it once): sunset banner gradient, night-purple panels, neon pink
+  and cyan accents, banner lines, row stripes, a soft pink frame and glow. Other themes stay in Settings > Appearance.
+- README rewritten for 0.11 with new Vice Night artwork (cover, social preview, menu guide, new features overview, loot
+  guide), generated by tools/render_readme_art.py.
+- Favorites pinned before a command moved are found in its new section and remembered there.
+- Russian strings for every new row.
+- Confirmed in game by the user since 0.10.1: DualSense isolation while the menu is open, and purchases with money
+  added by Add Cash / Add BuckMe.
+- Release build and 15/15 local tests pass. The new rows are not yet checked in game.
+
 ## Workshop Trainer 0.10.1-preview (2026-12-08)
 
 - Block controller input at the game's pad ingestion calls while the menu/text keyboard is open, including direct DualSense HID runners. Method adapted from **worldsmith by worldsmithh**, extended to both sticks.

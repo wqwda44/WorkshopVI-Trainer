@@ -203,6 +203,43 @@ void spawnNamed(const std::string& nameOrKey);  // the Ped Spawner path: model n
 bool outfitVariant(uint64_t key, int dir, uint64_t* out, std::string* outName);
 std::string nameOf(uint64_t key);  // model name if it's in the lists, else "0x..."
 }  // namespace peds
+// Extra abilities, vehicle extras / autopilot and Chaos & Fun (workshop_extras.cpp, 0.11.0).
+namespace extras {
+void playerRows(int menu);     // appended to Abilities & Movement
+int buildVehicleExtras();      // Vehicles > Doors, Lights & Autopilot
+int buildChaos();              // World > Chaos & Fun
+int buildFunWeapons();         // Character > Weapons > Fun Weapons & Airstrikes
+void teleportRows(int menu);   // appended to Teleport & Bookmarks
+void draw();                   // banners (Speed Bomb, contract, rewind) and the contract target marker
+int buildChallenges();         // World > Challenges
+void chaosRows(int menu);      // appended to Chaos & Fun
+void rewindRows(int menu);     // appended to Abilities (then Movement & Abilities)
+void tick(double now);
+void reset();
+}  // namespace extras
+// Features ported from worldsmith by worldsmithh (workshop_worldsmith_port.cpp, 0.11.0).
+namespace wsport {
+void healthRows(int menu);   // Player > Health & Protection
+void policeRows(int menu);   // Player > Wanted & Police
+void weaponRows(int menu);   // Weapons
+void screenRows(int menu);   // ESP & Camera
+void missionRows(int menu);  // World > Mission
+int buildLooks();            // Vehicles > Fuel, Paint & Looks
+void tick(double now);
+void reset();
+}  // namespace wsport
+// More features ported from worldsmith by worldsmithh (workshop_worldsmith_port2.cpp, 0.11.0).
+namespace wsport2 {
+void policeRows(int menu);    // Player > Wanted & Police
+void healthRows(int menu);    // Player > Health & Protection
+int buildBond();              // Player > Jason & Lucia
+void peopleRows(int menu);    // World > People & NPCs
+void missionRows(int menu);   // World > Mission
+void weatherRows(int menu);   // World > Time & Weather
+void teleportRows(int menu);  // Teleport & Bookmarks
+void tick(double now);
+void reset();
+}  // namespace wsport2
 namespace npc       { int buildMenu(); void tick(double now); void drawHud(); void reset(); }
 // Weather (weather.cpp, 0.9.2): forced now and persistent; Keep also stops the game's weather update.
 namespace weather   { void addItems(int menu); void apply(int i); bool applyName(const std::string& name); void logState(const char* tag); void snowLab(float v); void snowLevelLab(float v); void dumpTypes();
@@ -378,4 +415,6 @@ bool ped(uint64_t key, Vector3 pos, float heading, Ped* out, std::string* why);
 bool giveItem(const Ped& p, uint32_t item, int count, std::string* why);
 bool giveItemRaw(const Ped& p, uint32_t item, uint64_t c3, uint64_t c4, uint64_t c5, std::string* why);              // waits: worker fiber only
 int slot();
+bool task(uint64_t typeHash, uint64_t nativeId, const std::vector<uint64_t>& cells, Entity* out, std::string* why);  // worker fiber only
+uint64_t typeRecord(uint64_t typeHash);
 }

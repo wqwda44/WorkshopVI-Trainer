@@ -39,16 +39,29 @@ int extractCommands(int source, const char* title, std::initializer_list<const c
     return destination;
 }
 
+void moveCommands(int source, int destination, std::initializer_list<const char*> names) {
+    auto& from = ui::get(source).items;
+    auto& to = ui::get(destination).items;
+    for (auto item = from.begin(); item != from.end();) {
+        const bool selected = std::any_of(names.begin(), names.end(), [&](const char* name) { return item->label == name; });
+        if (selected) { to.push_back(std::move(*item)); item = from.erase(item); }
+        else ++item;
+    }
+}
+
+void quickLink(int quick, int target, const char* label, const char* description) { ui::get(quick).link(label, target, description); }
+
 void buildMenus() {
     const int home = ui::create("Workshop Trainer");  // root menu, id 0
     const int quick = ui::create("Quick Actions");
-    const int character = ui::create("Character");
     const int garage = ui::create("Vehicles");
     const int environment = ui::create("World");
     const int camera = ui::create("Camera & Display");
     const int map = ui::create("Map");
     const int drives = drive::buildMenu();
     const int playerM = player::buildMenu();
+    extras::playerRows(playerM);
+    extras::rewindRows(playerM);
     const int spawner = vehicles::buildSpawner();
     const int vopts = vehicles::buildOptions();
     const int weaponsM = weapons::buildMenu();
@@ -69,6 +82,11 @@ void buildMenus() {
     const int settingsM = settingsm::buildMenu();
     const int cheatsM = workshop::buildCheatMenu();
     const int remoteM = remote::buildMenu();
+    const int vextras = extras::buildVehicleExtras();
+    const int chaosM = extras::buildChaos();
+    extras::chaosRows(chaosM);
+    const int challenges = extras::buildChallenges();
+    ui::get(weaponsM).link("Fun Weapons & Airstrikes", extras::buildFunWeapons(), "Silent aim, a gun that fires cars, vehicle rain and airstrikes.");
 
     ui::get(playerM).title = "Health, Wanted & Money";
     ui::get(spawner).title = "Vehicle Spawner";
@@ -87,6 +105,7 @@ void buildMenus() {
     ui::get(timeM).title = "Time & Weather";
     ui::get(mission).title = "Mission";
 
+    extras::teleportRows(marks);
     ui::get(creator).link("Saved Locations", marks, "Your named X, Y, Z bookmarks.");
     ui::get(pedM).link("Wardrobe (Jason & Lucia)", wardrobeM, "Every piece of clothing, hairstyle, tattoo and accessory in the game.");
     ui::get(pedM).link("Animations", animsM, "Every scenario animation in the game, on you or the peds around you.");
@@ -100,61 +119,121 @@ void buildMenus() {
         util::notify("Trainer modes are off");
     });
 
+    // ================= Menu layout (0.11.0) =================
+    // Home: Search, Favorites, then one entry per area. Each area opens a short list of sections; every section holds
+    // one kind of thing. A menu is reached from one place only (Quick Actions excepted), so "where is X" has one answer.
+
+    // ---- Player ----
     const int police = extractCommands(playerM, "Wanted & Police", {"Police Ignore You", "Everyone Ignores You", "Never Wanted",
         "Clear Wanted Level", "Wanted Level", "Set Wanted Level", "Current Wanted Level", "Wanted Score", "Active Witnesses"});
     const int money = extractCommands(playerM, "Money", {"Cash", "Cash Amount", "Add Cash", "Top Up Cash",
         "BuckMe", "BuckMe Amount", "Add BuckMe", "Set BuckMe", "Money Status", "Check Wallet", "Fill Wallet", "Top Up Bank Account", "Bank Total (includes savings)"});
-    ui::get(playerM).title = "Abilities & Movement";
+    const int health = extractCommands(playerM, "Health & Protection", {"God Mode", "Heal & Restore Vitals", "Auto Heal", "Health Boost",
+        "No Ragdoll", "Seatbelt", "Put Out Fire", "Clean Up", "Always Clean"});
+    wsport::healthRows(health);
+    wsport::policeRows(police);
+    wsport2::policeRows(police);
+    wsport2::healthRows(health);
+    const int bond = wsport2::buildBond();
+    wsport::weaponRows(weaponsM);
+    const int moves = extractCommands(playerM, "Movement & Abilities", {"Run Speed", "Unlimited Stamina", "Super Jump", "Jump Height",
+        "Noclip", "Noclip Speed", "Noclip Transparency", "Invisible", "Freeze Player", "Time Rewind", "Rewind Key", "Rewind Now"});
+    const int firstPerson = extractCommands(playerM, "First Person", {"First Person", "First Person In Vehicles", "First Person View"});
+    const int looks = ui::create("Appearance & Model");
+    ui::get(looks)
+        .link("Wardrobe & Appearance", wardrobeM, "Clothes, hairstyles and accessories for Jason and Lucia.")
+        .link("Change Player Model", pedM, "Become any character model of the game, or spawn one.")
+        .link("Animations", animsM, "Scenario animations for you or the people around you.");
+    {
+        auto rest = std::move(ui::get(playerM).items);  // what's left: Bring Other Protagonist and anything new
+        ui::get(playerM).items.clear();
+        ui::get(playerM)
+            .link("Health & Protection", health, "God mode, bullet/fire/explosion proof, fall damage, healing, seatbelt.")
+            .link("Movement & Abilities", moves, "Run speed, stamina, super jump, time rewind, noclip, invisibility.")
+            .link("Wanted & Police", police, "Wanted stars and how police react to you.")
+            .link("Money", money, "Cash and BuckMe bank balance.")
+            .link("Appearance & Model", looks, "Clothes, character model and animations.")
+            .link("Jason & Lucia", bond, "Hold their relationship and each one's temper.");
+        for (auto& item : rest) ui::get(playerM).items.push_back(std::move(item));
+    }
+    ui::get(playerM).title = "Player";
+
+    // ---- Vehicles ----
     const int care = extractCommands(vopts, "Repairs & Protection", {"Instant Repair", "Fix Tyres", "Auto Repair", "Indestructible",
         "Stop", "Flip Upright", "Delete Current Vehicle"});
+    moveCommands(vextras, care, {"Auto Flip"});
     const int performance = extractCommands(vopts, "Power & Speed", {"Speedometer", "Engine Power", "Top Speed Boost",
         "Max Performance", "Speed Boost"});
+    moveCommands(vextras, performance, {"Speed Limiter"});
+    const int tricks = extractCommands(vextras, "Driving Tricks", {"Nitro", "Nitro Key", "Nitro Power", "Car Jump", "Car Jump Key", "Moon Car"});
+    const int autopilot = extractCommands(vextras, "Autopilot", {"Autopilot Speed", "Autopilot Style", "Drive to Waypoint", "Cruise Around", "Stop Autopilot"});
+    ui::get(vextras).title = "Doors, Windows & Lights";
+    const int looks2 = wsport::buildLooks();
     const int variants = extractCommands(vopts, "Factory Variants & Tracker", {"Next Preset", "Previous Preset", "Remove Tracker"});
     const int unsupported = ui::create("Unsupported Customization");
     ui::get(unsupported).items = std::move(ui::get(vopts).items);
     ui::get(vopts).items.clear();
-    ui::get(vopts)
-        .link("Repairs & Protection", care, "Repair, tyres, protection, stop and flip.")
-        .link("Power & Speed", performance, "Engine multiplier, top speed, boost and speedometer.")
-        .link("Factory Variants & Tracker", variants, "Cycle factory versions and remove a tracker.")
-        .link("Unsupported Customization", unsupported, "Unavailable paint and parts commands, kept here with explanations.");
-
-    ui::get(character)
-        .link("Abilities & Movement", playerM, "Health, invincibility, invisibility, stamina, movement and first person.")
-        .link("Wanted & Police", police, "Wanted stars and how police and NPCs react to you.")
-        .link("Money", money, "Wallet cash and BuckMe bank balance.")
-        .link("Weapons", weaponsM, "Weapons, loadouts, ammunition and shooting effects.")
-        .link("Wardrobe & Appearance", wardrobeM, "Clothes, hairstyles and accessories for Jason and Lucia.")
-        .link("Animations", animsM, "Actions for your character and nearby NPCs.")
-        .link("Change Player Model", pedM, "Become one of the game's character models.");
     ui::get(garage)
-        .link("Vehicle Spawner", spawner, "Cars, motorcycles, boats and other vehicles.")
-        .link("Vehicle Controls & Tuning", vopts, "Repairs, performance, paint and speedometer.")
-        .link("Vehicle Remote", remoteM, "Control another vehicle from a distance, freeze it or hold it in front of you.");
-    ui::get(environment)
-        .link("Time & Weather", timeM, "Weather, clock and slow motion.")
-        .link("Traffic & Pedestrians", worldM, "Density, frozen traffic and clearing the area.")
-        .link("Spawn NPC", pedM, "Spawn a character from the model catalogue.")
-        .link("NPC Inspector", npcM, "Select a nearby NPC and choose an action.")
-        .link("Bodyguards", guardsM, "Recruit companions and control their behaviour.")
-        .link("Mission", mission, "Controls for the current mission.");
-    ui::get(camera)
-        .link("Free Camera", creator, "Free camera flight and observation.")
-        .link("Markers & Display", visualsM, "World markers, crosshair, radar and information panel.");
-    ui::get(map)
-        .link("Location Catalogue", locs, "Find a location by name, region or distance.")
-        .link("Teleport & Bookmarks", marks, "Travel to a waypoint, coordinates or bookmark.");
-    navigation::buildMenu();
-    ui::get(home)
-        .link("ESP & Radar", visualsM, "People and vehicle ESP, quick presets, radar and crosshair.")
-        .link("Quick Actions", quick, "Health, repairs, wanted level and teleport.")
-        .link("Character", character, "Abilities, weapons, clothes and animations.")
-        .link("Vehicles", garage, "Vehicle spawning, repairs and tuning.")
-        .link("World", environment, "Time, weather, traffic and NPCs.")
-        .link("Camera & Display", camera, "Free camera, markers and display.")
-        .link("Map", map, "Locations, teleport and bookmarks.")
+        .link("Vehicle Spawner", spawner, "Every car, bike, boat and aircraft of the game, by category or by name.")
+        .link("Repairs & Protection", care, "Repair, tyres, indestructible, stop, flip, auto flip.")
+        .link("Power & Speed", performance, "Engine power, top speed, boost, speed limiter, speedometer.")
+        .link("Fuel, Paint & Looks", looks2, "Fuel, game nitrous, paint colour and finish, clean or filthy.")
+        .link("Driving Tricks", tricks, "Nitro, car jump and moon car.")
+        .link("Doors, Windows & Lights", vextras, "Doors, bonnet, boot, windows, headlights, hazards, cabin light.")
+        .link("Autopilot", autopilot, "Let the game drive you to your waypoint or around the city.")
+        .link("Vehicle Remote", remoteM, "Control another vehicle from a distance, freeze it or hold it in front of you.")
+        .link("Factory Variants & Tracker", variants, "Cycle factory versions and remove a tracker.")
         .link("Time Trials", drives, "Create a route, beat your record and measure 0-100 km/h.")
-        .link("Settings", settingsM, "Controls, appearance and diagnostics.");
+        .link("Unsupported Customization", unsupported, "Paint and parts the game doesn't allow from outside its mod shop, with explanations.");
+
+    // ---- World ----
+    const int people = ui::create("People & NPCs");
+    ui::get(people)
+        .link("NPC Inspector", npcM, "Pick a nearby NPC and freeze, clone, arm or command it.")
+        .link("Spawn NPC", pedM, "Spawn a character from the model catalogue.")
+        .link("Bodyguards", guardsM, "Recruit companions and control how they fight.");
+    wsport2::peopleRows(people);
+    ui::get(environment)
+        .link("Time & Weather", timeM, "Weather, clock, wind, snow and slow motion.")
+        .link("Traffic & Pedestrians", worldM, "Density, frozen traffic, riot and clearing the area.")
+        .link("People & NPCs", people, "NPC inspector, spawning people and bodyguards.")
+        .link("Chaos & Fun", chaosM, "Hurricane, Florida Man, road rage, meteor shower, black hole, force field.")
+        .link("Challenges", challenges, "Speed Bomb and bounty contracts.")
+        .link("Mission", mission, "Controls for the current mission.");
+
+    // ---- Teleport & Map ----
+    ui::get(map).title = "Teleport & Map";
+    ui::get(map)
+        .link("Teleport & Bookmarks", marks, "Waypoint, coordinates, saved places, teleport forward, nearest vehicle.")
+        .link("Location Catalogue", locs, "1,400+ named places by region, district or distance.");
+
+    // ---- ESP & Camera ----
+    ui::get(camera).title = "ESP & Camera";
+    ui::get(camera)
+        .link("ESP & Radar", visualsM, "People and vehicle ESP, loot, radar, crosshair and info panel.")
+        .link("Free Camera", creator, "Free camera flight, ghost observer and saved camera spots.")
+        .link("First Person", firstPerson, "The game's own first-person view, on foot and in vehicles.");
+    wsport::screenRows(camera);
+    wsport::missionRows(mission);
+    wsport2::missionRows(mission);
+    wsport2::weatherRows(timeM);
+    wsport2::teleportRows(marks);
+
+    // ---- Quick Actions extras ----
+    quickAction(quick, marks, "Teleport to Waypoint", "Teleport to Waypoint", "Travel to your map waypoint.");
+    quickAction(quick, marks, "Enter Nearest Vehicle", "Enter Nearest Vehicle", "Puts you in the nearest vehicle.");
+
+    // ---- Home ----
+    navigation::buildMenu();  // Search Commands and Favorites come first
+    ui::get(home)
+        .link("Quick Actions", quick, "Heal, repair, clear wanted level, teleport, cheat presets, turn everything off.")
+        .link("Player", playerM, "Health, movement, wanted level, money, clothes and model.")
+        .link("Weapons", weaponsM, "Weapons, loadouts, ammo, gun modes, silent aim, vehicle gun, airstrikes.")
+        .link("Vehicles", garage, "Spawn, repair, tune, drive tricks, autopilot and time trials.")
+        .link("World", environment, "Weather and time, traffic, NPCs, bodyguards, chaos.")
+        .link("Teleport & Map", map, "Waypoint, bookmarks and the location catalogue.")
+        .link("ESP & Camera", camera, "ESP, radar, free camera, first person, hide the game HUD.")
+        .link("Settings", settingsM, "Controls, appearance, hotkeys and diagnostics.");
 }
 
 void uiMain() {
@@ -220,6 +299,9 @@ void uiMain() {
             game::learnRotationUnits();
             game::trackAim(now);
             player::tick(now);
+            extras::tick(now);
+            wsport::tick(now);
+            wsport2::tick(now);
             weapons::tick(now);
             vehicles::tick(now);
             remote::tick(now);
@@ -244,6 +326,7 @@ void uiMain() {
             visuals::draw();
             loot::draw();
             speedometer::draw();
+            extras::draw();
             drive::draw();
             performance::stamp(2);
             settingsm::tick(now);

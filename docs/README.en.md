@@ -6,9 +6,17 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.10.1-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.11.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 
+
+## 0.11.0 Preview
+
+New Vice Night theme and reorganized Home: Search, Favorites, Quick Actions, Player, Weapons, Vehicles, World, Teleport & Map, ESP & Camera and Settings. Favorites follow commands moved to another section.
+
+New features include movement/protection options, vehicle doors/lights/autopilot, fuel/paint, fun weapons, chaos effects, Speed Bomb and bounty challenges, time rewind and additional police/NPC controls. WorldSmith adaptations visibly credit **worldsmith by worldsmithh**; see [NOTICE](../NOTICE.md). Most new gameplay rows remain **EXP** and need in-game verification. Native availability can show **N/A**.
+
+The local development changelog records user confirmation of DualSense isolation and purchases using credited cash/BuckMe since 0.10.1. This does not verify the new 0.11 features or compatibility with every runner.
 
 ## Features
 
@@ -22,7 +30,7 @@ A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit
 
 Loot ESP identifies **loaded object models**, not inventory contents or confirmed rewards. Decorative/empty props may match, and only the nearest object of each model is queried. It cannot reveal objects the game has not streamed in. Search is experimental and needs live-game validation.
 
-Since **0.10.0**, cash and bank credits use game inventory transactions adapted from **[worldsmith by worldsmithh](https://github.com/worldsmithh/WorldSmithTrainerVI)**. Direct quantity writes have been removed. The cash operation can create a missing $0 wallet; the game enforces its own limits. **Add Cash** credits the selected amount; **Top Up Cash** and **Fill Wallet** credit only the difference to the target. BuckMe credits the first bank account found under BANKS, with its balance shown separately from the aggregate. Pending/unconfirmed transactions block resubmission. A balance receipt is not proof of spendability: **live purchase verification is still pending**.
+Since **0.10.0**, cash and bank credits use game inventory transactions adapted from **[worldsmith by worldsmithh](https://github.com/worldsmithh/WorldSmithTrainerVI)**. Direct quantity writes have been removed. The cash operation can create a missing $0 wallet; the game enforces its own limits. **Add Cash** credits the selected amount; **Top Up Cash** and **Fill Wallet** credit only the difference to the target. BuckMe credits the first bank account found under BANKS, with its balance shown separately from the aggregate. Pending/unconfirmed transactions block resubmission. A balance receipt is not proof of spendability: **the local development notes record user-confirmed purchases since 0.10.1; broader gameplay testing remains pending**.
 
 ## Compatibility
 

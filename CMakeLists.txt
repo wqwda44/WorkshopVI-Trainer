@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(WorkshopTrainer VERSION 0.10.1 LANGUAGES CXX)
+project(WorkshopTrainer VERSION 0.11.0 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Workshop Trainer requires the MSVC x64 toolchain.")
