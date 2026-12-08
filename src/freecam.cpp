@@ -135,13 +135,13 @@ void stop() {
 void move(float dt) {
     // Look: follow the gameplay camera's rotation changes (mouse / right stick), plus arrow keys.
     Vector3 gr = CAM::GET_GAMEPLAY_CAM_ROT(2);
-    if (g_haveGpRot) {
+    if (g_haveGpRot && !ui::isOpen() && !ui::textInputActive() && ui::inputFocused()) {
         g_yaw += wrap180(toDeg(gr.z) - toDeg(g_lastGpRot.z));
         g_pitch += toDeg(gr.x) - toDeg(g_lastGpRot.x);
     }
     g_lastGpRot = gr;
     g_haveGpRot = true;
-    if (!ui::isOpen()) {
+    if (!ui::isOpen() && !ui::textInputActive() && ui::inputFocused()) {
         float turn = 90.f * dt;
         if (ui::keyDown(VK_LEFT)) g_yaw += turn;
         if (ui::keyDown(VK_RIGHT)) g_yaw -= turn;
@@ -154,7 +154,7 @@ void move(float dt) {
     // Move
     float fwd = 0, side = 0, up = 0;
     bool typing = ui::textInputActive();
-    if (!typing) {
+    if (!typing && !ui::isOpen() && ui::inputFocused()) {
         fwd += (ui::keyDown('W') ? 1.f : 0.f) - (ui::keyDown('S') ? 1.f : 0.f);
         side += (ui::keyDown('D') ? 1.f : 0.f) - (ui::keyDown('A') ? 1.f : 0.f);
         up += ((ui::keyDown(VK_SPACE) || ui::keyDown('E')) ? 1.f : 0.f) - ((ui::keyDown(VK_CONTROL) || ui::keyDown('Q')) ? 1.f : 0.f);
@@ -162,7 +162,7 @@ void move(float dt) {
         if (ui::keyDown('X')) g_fov = std::min(120.f, g_fov + 40.f * dt);
     }
     util::Pad pad;
-    if (util::padState(&pad)) {
+    if (!ui::isOpen() && !ui::textInputActive() && ui::inputFocused() && util::padState(&pad)) {
         fwd += stick(pad.ly);
         side += stick(pad.lx);
         up += float(pad.rightTrigger) / 255.f - float(pad.leftTrigger) / 255.f;

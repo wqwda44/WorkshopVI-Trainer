@@ -341,14 +341,13 @@ bool util::padState(Pad* out) {
     if (!tried) {
         tried = true;
         if (HMODULE vh = GetModuleHandleW(L"ViceHook.dll")) hook = reinterpret_cast<GetPadStateFn>(GetProcAddress(vh, "getPadState"));
-        if (!hook) {
-            HMODULE m = GetModuleHandleW(L"xinput1_4.dll");
-            if (!m) m = LoadLibraryW(L"xinput1_4.dll");
-            if (m) xinput = reinterpret_cast<XInputGetStateFn>(GetProcAddress(m, "XInputGetState"));
-        }
+        HMODULE m = GetModuleHandleW(L"xinput1_4.dll");
+        if (!m) m = LoadLibraryW(L"xinput1_4.dll");
+        if (m) xinput = reinterpret_cast<XInputGetStateFn>(GetProcAddress(m, "XInputGetState"));
     }
     *out = Pad{};
-    if (hook) return hook(out) != FALSE;
+    if (hook && hook(out) != FALSE) return true;
+    *out = Pad{};
     if (!xinput) return false;
     bool any = false;
     for (DWORD i = 0; i < 4; ++i) {

@@ -332,3 +332,7 @@
 {"Compatibility", "Совместимость"},
 {"Story-mode trainer for Windows runners with the compatible ViceHook ABI.", "Трейнер сюжетного режима для Windows-загрузчиков с совместимым ViceHook."},
 {"Game 1.0.2.1. CNF verified; other ViceHook-compatible Windows runners require runtime testing. Unsupported game builds are blocked.", "Игра 1.0.2.1. CNF проверен; другие загрузчики с ViceHook требуют проверки в игре. Неизвестные сборки игры заблокированы."},
+{"Space", "Пробел"}, {"Clear", "Очистить"}, {"Delete", "Удалить"},
+{"Page", "Язык"}, {"Done", "Готово"}, {"Cancel", "Отмена"},
+{"A: type   X: delete   Y / Start: done   B: cancel", "A: ввод   X: стереть   Y / Start: готово   B: отмена"},
+{"Enter: done   Esc: cancel", "Enter: готово   Esc: отмена"},

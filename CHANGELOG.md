@@ -1,5 +1,14 @@
 # Kerosene changelog
 
+## Workshop Trainer 0.9.1-preview (2026-12-08)
+
+- Controller text entry: on-screen EN/RU/numeric keyboard for all text fields; A type, X delete, Y/Start confirm, B cancel, LB page. UTF-8 deletion and 64-character limit.
+- D-pad or left-stick navigation with axis hysteresis, button state edges instead of 300 ms suppression, RB+left in either press order, callback fallback and disconnect cleanup.
+- Noclip and free-camera movement pause while menu/text entry is active; pad input is ignored when the game lacks focus.
+- Bundled ViceHook patch adds opt-in gamepad isolation for XInput and SDL button/axis responses while leaving raw pad input readable by the menu. Original flags remain unchanged. Patch source and reproduction steps included.
+- Ten automated tests including controller input/keyboard regression cases. Real-controller and live-game verification remain pending.
+
+
 ## Workshop Trainer 0.9.0-preview (2026-12-08)
 
 - Model-based loot ESP: 78 safe/drug/cash prop models, incremental spatial queries, filters, range, labels and stale-object handling. Contents/interaction unverified; loaded objects only.

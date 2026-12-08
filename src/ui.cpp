@@ -7,6 +7,7 @@
 #include "kerosene.h"
 #include "workshop_language.hpp"
 #include "workshop_navigation.hpp"
+#include "workshop_controller.hpp"
 #include <sstream>
 
 #include <deque>
@@ -436,8 +437,9 @@ bool g_down[256];
 int g_presses[256];       // presses since last frame (a tap shorter than a frame still counts)
 bool g_pressedNow[256];   // this frame's view
 bool g_usingPad = false;
-DWORD g_pollPressAt[256] = {};      // when the direct pad poll counted a press (GetTickCount)
-DWORD g_handlerPressAt[256] = {};   // when ViceHook's keyboard handler counted one
+controller::Input g_controller;
+bool g_padToggle = false;
+uint16_t padBit(int vk);
 
 enum Btn { B_UP, B_DOWN, B_LEFT, B_RIGHT, B_SELECT, B_BACK, B_TOGGLE, B_COUNT };
 struct BtnState { bool down = false, pressed = false, fired = false; double downAt = 0, nextAt = 0; };
@@ -563,8 +565,12 @@ bool capturingKey() { return g_capturing; }
 // Keyboard handler (script thread). While a key is being captured, key presses go to the capture, not the menu.
 void onKeyboard(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) {
     if (key >= 256) return;
+    if (isPadKey(int(key))) {
+        if (const auto bit = padBit(int(key))) g_controller.event(bit, !isUp);
+        return;
+    }
     if (g_capturing && !isUp) {
-        if (wasDown || isPadKey(int(key))) return;  // auto-repeat (the Enter that started it), pad buttons
+        if (wasDown) return;  // auto-repeat of the key that started capture
         if (key == VK_ESCAPE) g_captured = 0;
         else if (!keyName(int(key)).empty()) g_captured = int(key), g_swallowUp = int(key);
         return;  // a key that can't be a hotkey: keep waiting, and don't let it move the menu
@@ -575,21 +581,14 @@ void onKeyboard(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) {
         return;
     }
     g_down[key] = !isUp;
-    if (!isUp) {
-        if (isPadKey(int(key))) {
-            const DWORD t = GetTickCount();
-            if (t - g_pollPressAt[key] < 300) return;  // the poll already counted this press
-            g_handlerPressAt[key] = t;
-        }
-        ++g_presses[key];
-        g_usingPad = isPadKey(int(key));
-    }
+    if (!isUp) { ++g_presses[key]; g_usingPad = false; }
+
 }
 
 // UI fiber, each frame: finish a capture.
 static void captureTick(double now) {
     if (!g_capturing) return;
-    int got = g_captured;
+    int got = g_pressedNow[VK_GAMEPAD_B] ? 0 : g_captured;
     if (got < 0 && now - g_captureSince > 10.0) got = 0;  // nothing pressed: give up
     if (got < 0) return;
     g_capturing = false;
@@ -605,7 +604,7 @@ bool keyPressed(int vk) { return vk > 0 && vk < 256 && g_pressedNow[vk]; }
 // The pad, read directly every frame as well (0.9.2). ViceHook only passes pad buttons to the keyboard handler while
 // the window it picked as the game's has focus; under some larp builds in full screen that check fails (reported:
 // the pad wouldn't open the menu), so the buttons the menu uses are also taken from getPadState / XInput here.
-// Both routes set the same keys, so a press seen by both is still one press. Only while a window of this process
+// Polls are authoritative when available; callbacks supply a fallback. Only while a window of this process
 // is in front, so a pad never works the menu from behind another program.
 static bool gameInFront() {
     HWND fg = GetForegroundWindow();
@@ -614,28 +613,32 @@ static bool gameInFront() {
     return fg && pid == GetCurrentProcessId();
 }
 
+namespace {
+struct PadKey { uint16_t bit; int vk; };
+const PadKey kPadKeys[] = {
+    {controller::Up, VK_GAMEPAD_DPAD_UP}, {controller::Down, VK_GAMEPAD_DPAD_DOWN},
+    {controller::Left, VK_GAMEPAD_DPAD_LEFT}, {controller::Right, VK_GAMEPAD_DPAD_RIGHT},
+    {controller::RB, VK_GAMEPAD_RIGHT_SHOULDER}, {controller::LB, VK_GAMEPAD_LEFT_SHOULDER},
+    {controller::A, VK_GAMEPAD_A}, {controller::B, VK_GAMEPAD_B},
+    {controller::X, VK_GAMEPAD_X}, {controller::Y, VK_GAMEPAD_Y},
+    {controller::Start, VK_GAMEPAD_MENU}, {controller::Back, VK_GAMEPAD_VIEW}
+};
+uint16_t padBit(int vk) {
+    for (const auto& k : kPadKeys) if (k.vk == vk) return k.bit;
+    return 0;
+}
+}
+bool inputFocused() { return gameInFront(); }
 static void pollPad() {
-    static const struct { WORD bit; int vk; } kMap[] = {
-        {0x0001, VK_GAMEPAD_DPAD_UP}, {0x0002, VK_GAMEPAD_DPAD_DOWN}, {0x0004, VK_GAMEPAD_DPAD_LEFT},
-        {0x0008, VK_GAMEPAD_DPAD_RIGHT}, {0x0200, VK_GAMEPAD_RIGHT_SHOULDER}, {0x1000, VK_GAMEPAD_A},
-        {0x2000, VK_GAMEPAD_B}, {0x4000, VK_GAMEPAD_X},
-    };
-    static WORD s_last = 0;
     util::Pad pad{};
-    const WORD now = (util::padState(&pad) && gameInFront() && !g_capturing) ? pad.buttons : 0;
-    for (const auto& m : kMap) {
-        const bool was = (s_last & m.bit) != 0, is = (now & m.bit) != 0;
-        if (is && !was) {
-            g_down[m.vk] = true;
-            const DWORD t = GetTickCount();
-            if (t - g_handlerPressAt[m.vk] >= 300) {  // not already counted by the handler: one press, one step
-                ++g_presses[m.vk];
-                g_usingPad = true;
-                g_pollPressAt[m.vk] = t;
-            }
-        } else if (!is && was) g_down[m.vk] = false;
+    const bool available = util::padState(&pad);
+    const auto frame = g_controller.update(gameInFront(), available, pad.buttons, pad.lx, pad.ly,
+                                           isOpen() && !g_capturing);
+    g_padToggle = frame.toggle;
+    for (const auto& k : kPadKeys) {
+        g_down[k.vk] = (frame.held & k.bit) != 0;
+        if (frame.pressed & k.bit) { ++g_presses[k.vk]; g_usingPad = true; }
     }
-    s_last = now;
 }
 
 // Full-screen check (0.9.2). ViceHook draws the menu in its own see-through window ("ViceHookOverlay") laid over the
@@ -709,7 +712,7 @@ static void updateInput(double now) {
         case B_TOGGLE: {
             // The menu hotkey, or RB + d-pad LEFT on a pad (ViceMenu already uses RB + d-pad right).
             bool pad = rb && g_down[VK_GAMEPAD_DPAD_LEFT];
-            bool padP = rb && g_pressedNow[VK_GAMEPAD_DPAD_LEFT];
+            bool padP = g_padToggle;
             const int key = hotkey(Hotkey::Menu);
             return {g_down[key] || pad, g_pressedNow[key] || padP};
         }
@@ -733,6 +736,16 @@ static void updateInput(double now) {
     }
 }
 
+static uint32_t menuInputBlock() {
+    using Caps = uint32_t(*)();
+    static const uint32_t extra = [] {
+        const auto hook = GetModuleHandleW(L"ViceHook.dll");
+        const auto caps = hook ? reinterpret_cast<Caps>(GetProcAddress(hook,"workshopInputCapabilities")) : nullptr;
+        return caps ? caps() & 4u : 0u;
+    }();
+    return VH_BLOCK_KEYBOARD | VH_BLOCK_PAD_NAV | extra;
+}
+
 static bool anyMenuKeyHeld() {
     for (const BtnState& s : g_btn)
         if (s.down) return true;
@@ -744,10 +757,16 @@ static bool anyMenuKeyHeld() {
 // ---------------------------------------------------------------------------------------------
 namespace {
 struct TextEntry {
-    bool active = false;
+    bool active = false, pad = false;
     std::string prompt, value;
+    controller::Keyboard keyboard;
     std::function<void(const std::string&)> done;
 } g_text;
+void finishText(bool submit) {
+    g_text.active = false;
+    auto callback = std::move(g_text.done);
+    if (submit && callback) callback(util::trim(g_text.value));
+}
 
 char charFor(int vk, bool shift) {
     if (vk >= 'A' && vk <= 'Z') return shift ? char(vk) : char(vk + 32);
@@ -769,34 +788,39 @@ char charFor(int vk, bool shift) {
 
 void textInputFrame() {
     if (!g_text.active) return;
+    if (g_usingPad) g_text.pad = true;
+    if (g_pressedNow[VK_ESCAPE] || g_pressedNow[VK_GAMEPAD_B]) { finishText(false); return; }
+    if (g_pressedNow[VK_RETURN] || g_pressedNow[VK_GAMEPAD_Y] || g_pressedNow[VK_GAMEPAD_MENU]) { finishText(true); return; }
+    if (g_text.pad) {
+        if (g_btn[B_UP].fired) g_text.keyboard.move(0,-1);
+        if (g_btn[B_DOWN].fired) g_text.keyboard.move(0,1);
+        if (g_btn[B_LEFT].fired) g_text.keyboard.move(-1,0);
+        if (g_btn[B_RIGHT].fired) g_text.keyboard.move(1,0);
+        if (g_pressedNow[VK_GAMEPAD_LEFT_SHOULDER]) g_text.keyboard.nextPage();
+        if (g_pressedNow[VK_GAMEPAD_X]) controller::eraseUtf8(g_text.value);
+        if (g_pressedNow[VK_GAMEPAD_A]) {
+            const auto result = g_text.keyboard.activate(g_text.value);
+            if (result != controller::Keyboard::Editing) { finishText(result == controller::Keyboard::Submit); return; }
+        }
+    }
     const bool shift = g_down[VK_SHIFT] || g_down[VK_LSHIFT] || g_down[VK_RSHIFT];
-    for (int vk = 1; vk < 256; ++vk) {
-        if (!g_pressedNow[vk]) continue;
-        if (vk == VK_RETURN || vk == VK_GAMEPAD_A) {
-            g_text.active = false;
-            std::string v = util::trim(g_text.value);
-            auto cb = std::move(g_text.done);
-            if (cb) cb(v);
-            return;
-        }
-        if (vk == VK_ESCAPE || vk == VK_GAMEPAD_B) {
-            g_text.active = false;
-            return;
-        }
-        if (vk == VK_BACK) {
-            if (!g_text.value.empty()) g_text.value.pop_back();
-            continue;
-        }
-        char c = charFor(vk, shift);
-        if (c && g_text.value.size() < 40) g_text.value += c;
+    for (int vk=1; vk<256; ++vk) {
+        if (!g_pressedNow[vk] || isPadKey(vk)) continue;
+        if (vk==VK_BACK) { controller::eraseUtf8(g_text.value); continue; }
+        if (g_text.pad && (vk==VK_UP || vk==VK_DOWN || vk==VK_LEFT || vk==VK_RIGHT)) continue;
+        const char c=charFor(vk,shift);
+        if (c) controller::append(g_text.value,std::string(1,c));
     }
 }
+
 }  // namespace
 
 void textInput(const std::string& prompt, const std::string& initial, std::function<void(const std::string&)> done) {
     g_text.active = true;
+    g_text.pad = g_usingPad;
+    g_text.keyboard = controller::Keyboard{};
     g_text.prompt = prompt;
-    g_text.value = initial;
+    g_text.value = util::utf8Prefix(initial,64);
     g_text.done = std::move(done);
 }
 bool textInputActive() { return g_text.active; }
@@ -1502,14 +1526,36 @@ void drawMenu() {
 
     // 7. Text entry box over the list
     if (g_text.active) {
-        float bw = w - PX(24), bh = PY(84), bx = x + PX(12), by = settings.y + th::BannerH + th::TitleH + PY(40);
-        rect(bx - PX(2), by - PY(2), bw + PX(4), bh + PY(4), acc);
-        rect(bx, by, bw, bh, 0x0B0814FA);
-        text(g_text.prompt, bx + PX(12), by + PY(18), th::TextSmall, th::TextDim, 0);
-        rect(bx + PX(12), by + PY(32), bw - PX(24), PY(28), 0x1A1428FF);
-        bool caret = std::fmod(util::now(), 1.0) < 0.55;
-        text(fit(g_text.value, bw - PX(48), th::TextRow) + (caret ? "|" : " "), bx + PX(20), by + PY(46), th::TextRow, th::TextSel, 0);
-        text("Type, Enter to save, Esc to cancel", bx + bw - PX(12), by + PY(74), th::TextFooter, th::TextMuted, 2);
+        const float bw = g_text.pad ? std::min(0.94f, PX(880)) : std::min(0.90f, PX(720));
+        const float bh = g_text.pad ? PY(440) : PY(112);
+        const float bx = 0.5f-bw*0.5f, by = std::max(PY(20),0.5f-bh*0.5f);
+        rect(bx-PX(2),by-PY(2),bw+PX(4),bh+PY(4),acc);
+        rect(bx,by,bw,bh,0x0B0814FF);
+        text(fit(workshop::russian(g_text.prompt),bw-PX(32),th::TextSmall),bx+PX(16),by+PY(22),th::TextSmall,th::TextDim,0);
+        rect(bx+PX(14),by+PY(42),bw-PX(28),PY(40),0x1A1428FF);
+        const auto tail = controller::characters(g_text.value);
+        std::string shown;
+        for (auto i=tail.rbegin();i!=tail.rend();++i) {
+            if (estW(*i+shown+"|",th::TextRow)>bw-PX(48)) break;
+            shown=*i+shown;
+        }
+        text(shown+(std::fmod(util::now(),1.0)<0.55 ? "|" : " "),bx+PX(22),by+PY(62),th::TextRow,th::TextSel,0);
+        if (g_text.pad) {
+            const float cw=(bw-PX(28))/10, ch=PY(49);
+            for (int i=0;i<50;++i) {
+                const float kx=bx+PX(14)+(i%10)*cw, ky=by+PY(106)+(i/10)*ch;
+                const bool selected=i==g_text.keyboard.selection();
+                rect(kx+PX(2),ky+PY(2),cw-PX(4),ch-PY(4),selected ? acc : 0x221C34FF);
+                auto key=g_text.keyboard.key(i);
+                if (i>=40) key=workshop::russian(key);
+                text(fit(key,cw-PX(9),th::TextSmall),kx+cw*0.5f,ky+ch*0.5f,th::TextSmall,selected ? 0x0A1021FF : th::TextSel,1);
+            }
+            const auto page=g_text.keyboard.language()==0 ? "EN" : g_text.keyboard.language()==1 ? "RU" : "123";
+            text(std::string(page)+"  |  "+workshop::russian("A: type   X: delete   Y / Start: done   B: cancel"),bx+PX(16),by+PY(378),th::TextSmall,th::TextSel,0);
+            text("LB: EN / RU / 123",bx+PX(16),by+PY(412),th::TextSmall,th::TextDim,0);
+        } else {
+            text("Enter: done   Esc: cancel",bx+PX(16),by+PY(96),th::TextSmall,th::TextDim,0);
+        }
     }
     g_alpha = 1.f;
 }
@@ -1578,11 +1624,11 @@ void tick(double now, float dt) {
 
     if (g_text.active) {
         textInputFrame();
-        blockGameInput(VH_BLOCK_KEYBOARD | VH_BLOCK_PAD_NAV);
+        blockGameInput(menuInputBlock());
     } else {
         if (g_btn[B_TOGGLE].pressed) { if (g_open) close(); else open(); }
         else if (g_open) navigate();
-        if (g_open || (g_blockLinger && anyMenuKeyHeld())) blockGameInput(VH_BLOCK_KEYBOARD | VH_BLOCK_PAD_NAV);
+        if (g_open || (g_blockLinger && anyMenuKeyHeld())) blockGameInput(menuInputBlock());
         else g_blockLinger = false;
     }
 

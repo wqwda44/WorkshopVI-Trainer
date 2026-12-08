@@ -6,7 +6,7 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.1-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 
 
@@ -39,6 +39,10 @@ Runner versions and game builds are different things. This trainer targets **Xbo
 The SDK describes the optional `getPadState` export; the trainer resolves it dynamically and falls back to XInput when absent. A differently named runner does not need a different trainer DLL if the game build, Windows ABI and hook match. A launcher that cannot load ViceHook needs an adapter; copying the file alone will not add that capability.
 
 ## Install
+
+**Controller update in 0.9.1:** navigate with d-pad or left stick. Text fields have an EN/RU/numeric on-screen keyboard: **A type, X delete, Y/Start submit, B cancel, LB change page**. RB + d-pad left works in either press order. Rapid presses are no longer discarded by a 300 ms throttle. Noclip and free-camera movement pause while editing the menu. Keyboard-hotkey assignment still requires a keyboard; B cancels capture.
+
+The bundled patched ViceHook isolates gamepad buttons and axes from gameplay while the menu is open. Install it with `-InstallViceHook -ReplaceViceHook` to upgrade an older hook; plugin-only updates retain old-hook compatibility but may not fully block game input. XInput and the runner's SDL3 controller paths are supported; no device drivers are installed. Real-device validation remains pending. Patch source and reproduction steps are in [patches](../patches/README.md).
 
 1. Close the game. Extract the release ZIP.
 2. Find the **actual mods directory used by your runner**. Do not copy into the game archive directory.

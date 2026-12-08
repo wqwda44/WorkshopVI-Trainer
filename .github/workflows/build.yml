@@ -24,6 +24,8 @@ jobs:
           Copy-Item data/* build/package/mods/WorkshopTrainer -Recurse
           Copy-Item README.md,THIRD-PARTY-NOTICES.md,LICENSE,Install.ps1 build/package
           Copy-Item licenses build/package/licenses -Recurse
+          Copy-Item docs build/package/docs -Recurse
+          Copy-Item patches build/package/patches -Recurse
       - uses: actions/upload-artifact@v4
         with:
           name: WorkshopVI-plugin-windows-x64

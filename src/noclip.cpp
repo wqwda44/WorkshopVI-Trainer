@@ -134,14 +134,14 @@ void fly(double now, float dt) {
     Vector3 gr = CAM::GET_GAMEPLAY_CAM_ROT(2);
     const float yaw = toRad(gr.z), pitch = toRad(gr.x);
     float fwd = 0, side = 0, up = 0;
-    // The menu doesn't use these keys or the sticks, so you can fly with it open (not while typing in it).
-    if (!ui::textInputActive()) {
+    // Menu navigation owns the sticks while open; freeze flight until it closes.
+    if (!ui::textInputActive() && !ui::isOpen() && ui::inputFocused()) {
         fwd += (ui::keyDown('W') ? 1.f : 0.f) - (ui::keyDown('S') ? 1.f : 0.f);
         side += (ui::keyDown('D') ? 1.f : 0.f) - (ui::keyDown('A') ? 1.f : 0.f);
         up += ((ui::keyDown(VK_SPACE) || ui::keyDown('E')) ? 1.f : 0.f) - ((ui::keyDown(VK_CONTROL) || ui::keyDown('Q')) ? 1.f : 0.f);
     }
     util::Pad pad;
-    if (util::padState(&pad)) {
+    if (!ui::isOpen() && !ui::textInputActive() && ui::inputFocused() && util::padState(&pad)) {
         fwd += stick(pad.ly);
         side += stick(pad.lx);
         up += float(pad.rightTrigger) / 255.f - float(pad.leftTrigger) / 255.f;

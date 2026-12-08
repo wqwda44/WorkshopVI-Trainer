@@ -1,0 +1,77 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4ade7db..c4da7e6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -26,6 +26,7 @@ target_include_directories(minhook PUBLIC ${minhook_SOURCE_DIR}/include)
+ # The loader: ViceHook.dll (+ ViceHook.lib, the import library plugins link to)
+ add_library(ViceHook SHARED src/core.cpp src/overlay.cpp src/console.cpp src/trace.cpp src/input.cpp src/spawn.cpp)
+ target_link_libraries(ViceHook PRIVATE minhook psapi)
++target_link_options(ViceHook PRIVATE "/PDBALTPATH:ViceHook.pdb")
+ target_compile_options(ViceHook PRIVATE /W4 /EHa)
+ 
+ # The loader for a layer with no mods folder (larp): xinput1_4.dll beside the layer's program hands XInput
+diff --git a/src/input.cpp b/src/input.cpp
+index 8d840db..724fdd3 100644
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -34,6 +34,7 @@ std::atomic<uint32_t> g_block;
+ std::atomic<ULONGLONG> g_blockAt;
+ uint32_t g_blockNext;  // asked during the current tick
+ 
++constexpr uint32_t kBlockPadAll = 4;  // WorkshopVI: optional full-pad menu isolation
+ constexpr WORD kPadNav = XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_DOWN | XINPUT_GAMEPAD_DPAD_LEFT |
+                          XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B;
+ 
+@@ -46,7 +47,10 @@ SHORT WINAPI hkKey(int vk) { return blocked(VH_BLOCK_KEYBOARD) ? 0 : g_key(vk);
+ 
+ DWORD WINAPI hkPad(DWORD slot, XINPUT_STATE* state) {
+     DWORD r = g_pad(slot, state);
+-    if (r == ERROR_SUCCESS && state && blocked(VH_BLOCK_PAD_NAV)) state->Gamepad.wButtons &= ~kPadNav;
++    if (r == ERROR_SUCCESS && state) {
++        if (blocked(kBlockPadAll)) state->Gamepad = {};
++        else if (blocked(VH_BLOCK_PAD_NAV)) state->Gamepad.wButtons &= ~kPadNav;
++    }
+     return r;
+ }
+ 
+@@ -109,7 +113,12 @@ int g_sdlCount;
+ bool sdlNav(int b) { return b == kSdlSouth || b == kSdlEast || (b >= kSdlUp && b <= kSdlRight); }
+ bool __cdecl hkSdlButton(void* pad, int b) {
+     bool down = g_sdl.button(pad, b);
+-    return down && sdlNav(b) && blocked(VH_BLOCK_PAD_NAV) ? false : down;
++    return down && (blocked(kBlockPadAll) || (sdlNav(b) && blocked(VH_BLOCK_PAD_NAV))) ? false : down;
++}
++
++int16_t __cdecl hkSdlAxis(void* pad, int axis) {
++    const auto value = g_sdl.axis(pad, axis);
++    return blocked(kBlockPadAll) ? 0 : value;
+ }
+ 
+ void sdlFind(ULONGLONG now) {
+@@ -123,7 +132,8 @@ void sdlFind(ULONGLONG now) {
+     g_sdl.close = reinterpret_cast<decltype(g_sdl.close)>(get("SDL_CloseGamepad"));
+     g_sdl.connected = reinterpret_cast<decltype(g_sdl.connected)>(get("SDL_GamepadConnected"));
+     g_sdl.name = reinterpret_cast<decltype(g_sdl.name)>(get("SDL_GetGamepadName"));
+-    g_sdl.axis = reinterpret_cast<decltype(g_sdl.axis)>(get("SDL_GetGamepadAxis"));
++    void* axis = get("SDL_GetGamepadAxis");
++    g_sdl.axis = reinterpret_cast<decltype(g_sdl.axis)>(axis);
+     g_sdl.release = reinterpret_cast<decltype(g_sdl.release)>(get("SDL_free"));
+     g_sdl.wasInit = reinterpret_cast<decltype(g_sdl.wasInit)>(get("SDL_WasInit"));
+     void* button = get("SDL_GetGamepadButton");
+@@ -134,6 +144,9 @@ void sdlFind(ULONGLONG now) {
+     }
+     bool hooked = hook(button, reinterpret_cast<void*>(&hkSdlButton), &g_sdl.button);
+     if (!hooked) g_sdl.button = reinterpret_cast<SdlButtonFn>(button);
++    const bool axisHooked = hook(axis, reinterpret_cast<void*>(&hkSdlAxis), &g_sdl.axis);
++    if (!axisHooked) g_sdl.axis = reinterpret_cast<decltype(g_sdl.axis)>(axis);
++    if (!axisHooked) vhLog("input: SDL axis hook unavailable; full menu isolation is incomplete");
+     g_sdlReady = true;
+     vhLog("input: SDL 3 loaded by the layer: its gamepads are read too%s",
+           hooked ? "" : " (SDL_GetGamepadButton not hooked: those pads cannot be blocked)");
+@@ -282,3 +295,6 @@ VH_API BOOL getPadState(VhPad* out) {
+     memcpy(out, &g_merged, sizeof(*out));
+     return g_anyPad ? TRUE : FALSE;
+ }
++
++// Optional capability probe: older ViceHook versions keep their existing behavior.
++extern "C" __declspec(dllexport) uint32_t workshopInputCapabilities() { return kBlockPadAll; }
