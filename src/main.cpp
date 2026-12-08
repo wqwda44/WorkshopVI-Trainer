@@ -8,6 +8,7 @@
 #include "workshop_remote.hpp"
 #include "workshop_navigation.hpp"
 #include "workshop_loot.hpp"
+#include "workshop_dualsense.hpp"
 
 HMODULE g_module = nullptr;
 bool g_unloaded = false;
@@ -101,7 +102,7 @@ void buildMenus() {
     const int police = extractCommands(playerM, "Wanted & Police", {"Police Ignore You", "Everyone Ignores You", "Never Wanted",
         "Clear Wanted Level", "Wanted Level", "Set Wanted Level", "Current Wanted Level", "Wanted Score", "Active Witnesses"});
     const int money = extractCommands(playerM, "Money", {"Cash", "Cash Amount", "Add Cash", "Set Cash",
-        "BuckMe", "BuckMe Amount", "Add BuckMe", "Set BuckMe", "Money Status", "Check Wallet", "Fill Wallet"});
+        "BuckMe", "BuckMe Amount", "Add BuckMe", "Set BuckMe", "Money Status", "Check Wallet", "Fill Wallet", "Restore Checking to $15,000", "Bank Total (includes savings)"});
     ui::get(playerM).title = "Abilities & Movement";
     const int care = extractCommands(vopts, "Repairs & Protection", {"Instant Repair", "Fix Tyres", "Auto Repair", "Indestructible",
         "Stop", "Flip Upright", "Delete Current Vehicle"});
@@ -251,7 +252,7 @@ void uiMain() {
 }
 }  // namespace
 
-BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
+BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
     switch (reason) {
     case DLL_PROCESS_ATTACH:
         g_module = module;
@@ -261,6 +262,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
         keyboardHandlerRegister(ui::onKeyboard);
         break;
     case DLL_PROCESS_DETACH:
+        if (!reserved) dualsense::shutdown();
         firstperson::shutdown();  // puts the game's camera call and view request back (no natives)
         keyboardHandlerUnregister(ui::onKeyboard);
         scriptUnregister(module);

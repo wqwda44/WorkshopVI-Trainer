@@ -1,6 +1,7 @@
 // Kerosene - utilities: strings, hashing, paths, ini files, logging.
 #include "kerosene.h"
 #include "workshop_language.hpp"
+#include "workshop_dualsense.hpp"
 #include <xinput.h>
 
 #include <algorithm>
@@ -348,11 +349,10 @@ bool util::padState(Pad* out) {
     *out = Pad{};
     if (hook && hook(out) != FALSE) return true;
     *out = Pad{};
-    if (!xinput) return false;
     bool any = false;
     for (DWORD i = 0; i < 4; ++i) {
         XINPUT_STATE s{};
-        if (xinput(i, &s) != ERROR_SUCCESS) continue;
+        if (!xinput || xinput(i, &s) != ERROR_SUCCESS) continue;
         any = true;
         const XINPUT_GAMEPAD& g = s.Gamepad;
         out->buttons |= g.wButtons;
@@ -361,5 +361,10 @@ bool util::padState(Pad* out) {
         mergeStick(out->lx, out->ly, g.sThumbLX, g.sThumbLY);
         mergeStick(out->rx, out->ry, g.sThumbRX, g.sThumbRY);
     }
-    return any;
+    if (any) return true;
+    dualsense::State sony;
+    if (!dualsense::poll(sony)) return false;
+    out->buttons=sony.buttons;out->leftTrigger=sony.leftTrigger;out->rightTrigger=sony.rightTrigger;
+    out->lx=sony.lx;out->ly=sony.ly;out->rx=sony.rx;out->ry=sony.ry;
+    return true;
 }

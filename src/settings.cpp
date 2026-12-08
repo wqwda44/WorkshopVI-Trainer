@@ -5,6 +5,7 @@
 #include "workshop_performance.hpp"
 #include "workshop_remote.hpp"
 #include "workshop_loot.hpp"
+#include "workshop_dualsense.hpp"
 
 extern bool g_unloaded;  // main.cpp
 

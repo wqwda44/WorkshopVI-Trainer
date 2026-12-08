@@ -134,14 +134,14 @@ void reset();
 namespace wallet {
 enum class Result { Ok, Unsupported, NoPlayer, NotReady, NoCashItem, Invalid, AtLimit, Faulted, NotApplied };
 enum class Bucket { Wallet, Bank, Stash };  // the game's three money containers; BuckMe is one of Bank / Stash (research\cash\NOTES.md)
-constexpr int64_t kBuckMeCap = 999999999;  // the most Kerosene puts in BuckMe (VISE's cap; the game's own account limits only apply to deposits)
+constexpr int64_t kBuckMeCap = 15000;  // conservative editing ceiling; no claim that larger story-tier limits are detected
 constexpr int64_t kWalletCap = 20000;       // pocket cash is capped by the game at $20,000 per character; above it, shops reject purchases
 const char* text(Result r);
 bool supported(std::string* why = nullptr);
 Result readBucket(Bucket bucket, int64_t* quantity, int* stacks = nullptr);  // the first stack's quantity (BuckMe = the first Bank stack) and how many stacks there are
 Result balances(int64_t out[4]);  // the game's own getters: cash, bank, stash, total (for diagnosis)
 Result read(int64_t* cash);                                              // the game's own cash getter
-// Wallet: capped at kWalletCap (a larger amount is cut to it). Bank (BuckMe): the game's whole bank balance, up to kBuckMeCap; Set lowers other bank stacks (savings) if needed.
+// Wallet: capped at kWalletCap. Bank: only the first checking stack, capped conservatively at kBuckMeCap; other stacks are preserved.
 // Stash: the item's own quantity.
 Result add(int64_t amount, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);  // amount > 0
 Result set(int64_t value, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);   // value >= 1 (an emptied item may be removed)

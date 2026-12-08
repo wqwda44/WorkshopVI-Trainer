@@ -6,7 +6,7 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.1-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.2-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 
 
@@ -40,7 +40,7 @@ The SDK describes the optional `getPadState` export; the trainer resolves it dyn
 
 ## Install
 
-**Controller update in 0.9.1:** navigate with d-pad or left stick. Text fields have an EN/RU/numeric on-screen keyboard: **A type, X delete, Y/Start submit, B cancel, LB change page**. RB + d-pad left works in either press order. Rapid presses are no longer discarded by a 300 ms throttle. Noclip and free-camera movement pause while editing the menu. Keyboard-hotkey assignment still requires a keyboard; B cancels capture.
+**Controller update in 0.9.2:** navigate with d-pad or left stick. Text fields have an EN/RU/numeric on-screen keyboard: **A type, X delete, Y/Start submit, B cancel, LB change page**. RB + d-pad left works in either press order. Rapid presses are no longer discarded by a 300 ms throttle. Noclip and free-camera movement pause while editing the menu. Keyboard-hotkey assignment still requires a keyboard; B cancels capture.
 
 The bundled patched ViceHook isolates gamepad buttons and axes from gameplay while the menu is open. Install it with `-InstallViceHook -ReplaceViceHook` to upgrade an older hook; plugin-only updates retain old-hook compatibility but may not fully block game input. XInput and the runner's SDL3 controller paths are supported; no device drivers are installed. Real-device validation remains pending. Patch source and reproduction steps are in [patches](../patches/README.md).
 

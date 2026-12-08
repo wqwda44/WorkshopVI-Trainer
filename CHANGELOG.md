@@ -1,5 +1,14 @@
 # Kerosene changelog
 
+## Workshop Trainer 0.9.2-preview (2026-12-08)
+
+- Direct Windows HID input fallback for Sony DualSense / DualSense Edge when XInput and hook/SDL supply no controller. Shared, read-only, overlapped input reports; no drivers, output reports or effects. USB, basic BT and enhanced BT decoding.
+- Verified on the user's Bluetooth DualSense: 78-byte report 0x31 decoded and repeated Cross button transitions captured by the standalone probe. Full menu integration still needs a game restart and live validation.
+- Checking account shown separately from aggregate bank/savings. Bank edits preserve other stacks, use a conservative $15,000 editing ceiling and offer an explicit restore-to-$15,000 action for excessive edits. Story-tier limits are not automatically detected.
+- Monetary readback explicitly does not claim purchase acceptance. Missing $0 wallet creation remains unsupported. Reference trainers inspected; no HUD-only memory writes copied.
+- Eleven tests including HID report protocol fixtures; actual in-game purchasing still unverified.
+
+
 ## Workshop Trainer 0.9.1-preview (2026-12-08)
 
 - Controller text entry: on-screen EN/RU/numeric keyboard for all text fields; A type, X delete, Y/Start confirm, B cancel, LB page. UTF-8 deletion and 64-character limit.

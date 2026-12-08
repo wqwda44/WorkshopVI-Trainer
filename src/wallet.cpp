@@ -238,8 +238,8 @@ Result faulted(const char* where) {
     return Result::Faulted;
 }
 
-// Add `v` to a bucket (absolute = false) or make it exactly `v` (absolute = true). `before` / `after` are what the game's own getter
-// reports (cash for the wallet, bank for BuckMe, whose total counts every bank stack); the wallet is held to kWalletCap, bank to kBuckMeCap.
+// Add or set a currency amount. Wallet before/after are what the game getter
+// reports for wallet cash; Bank before/after refer to its first checking stack, preserving savings.
 Result apply(Bucket bucket, bool absolute, int64_t v, int64_t* beforeOut, int64_t* afterOut) {
     if (g_faulted) return Result::Faulted;
     if (!check()) return Result::Unsupported;
@@ -269,20 +269,18 @@ Result apply(Bucket bucket, bool absolute, int64_t v, int64_t* beforeOut, int64_
         }
     }
     const int64_t qty = q[0];
-    // What the bucket holds now, as the game counts it: the game's own getter for the wallet and for bank (it sums every stack,
-    // and for bank also counts a little the stacks don't hold), so "set" ends with the game showing exactly the amount.
-    int64_t now = qty;
+    // The bank getter includes savings and other stacks; it is not the checking balance.
+    int64_t now = qty, bankBefore = 0;
     if (isWallet && !guardedBalance(kCashRva, &now)) return faulted("the balance getter");
-    if (!isWallet && bucket == Bucket::Bank) {
-        if (!guardedBalance(kBankRva, &now)) return faulted("the balance getter");
-    }
+    if (bucket == Bucket::Bank && !guardedBalance(kBankRva, &bankBefore)) return faulted("the bank getter");
     if (beforeOut) *beforeOut = now;
 
-    const auto plan = walletlogic::plan(q, scan.count, now, v, limit, absolute);
+    const auto plan = walletlogic::plan(q, isWallet ? scan.count : 1u, now, v, limit, absolute);
     if (plan.atLimit) return Result::AtLimit;
     if (!plan.valid) return Result::Invalid;
     const int64_t target = plan.target;
-    const auto& nq = plan.quantities;
+    auto nq = plan.quantities;
+    if (!isWallet) for (uint32_t k=1;k<scan.count;++k) nq[k]=q[k];
     // Check every destination before the first write.
     for (uint32_t k = 0; k < scan.count; ++k)
         if (nq[k] != q[k] && !writable(scan.items[k] + kQtyOff, 8)) return Result::Invalid;
@@ -310,7 +308,9 @@ Result apply(Bucket bucket, bool absolute, int64_t v, int64_t* beforeOut, int64_
         guardedBalance(kTotalRva, &total)) {
         balancesRead = true;
         if (isWallet) after = cash;
-        else if (bucket == Bucket::Bank) after = bank;
+        else if (bucket == Bucket::Bank && !peek(scan.items[0] + kQtyOff, &after, 8)) {
+            rollback(); return faulted("the checking balance verification");
+        }
         // The "wallet updated" message is only posted for the wallet. After a bank change the screens showed about double the
         // balance (2026-12-05) while the game's getters read it right; the message is the suspect, so the bank is left to the game.
         if (isWallet && cash == target) hud = guardedHud(total, cash, stash, bank);
@@ -327,7 +327,8 @@ Result apply(Bucket bucket, bool absolute, int64_t v, int64_t* beforeOut, int64_
               isWallet ? "wallet" : (bucket == Bucket::Bank ? "bank" : "stash"), absolute ? "set" : "add", static_cast<long long>(v), scan.count,
               stacks.c_str(), static_cast<long long>(qty), static_cast<long long>(newQty), static_cast<long long>(cash), static_cast<long long>(bank),
               static_cast<long long>(stash), static_cast<long long>(total), hud ? "posted" : "not posted");
-    if ((isWallet || bucket == Bucket::Bank) && after != target) {
+    const bool bankDeltaMatches = bucket != Bucket::Bank || bank == bankBefore + (target - now);
+    if ((isWallet || bucket == Bucket::Bank) && (after != target || !bankDeltaMatches)) {
         util::log("wallet: rejected: game reports %lld, expected %lld; restoring quantities", static_cast<long long>(after), static_cast<long long>(target));
         if (!rollback()) return faulted("the balance rollback");
         if (afterOut) *afterOut = now;

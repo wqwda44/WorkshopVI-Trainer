@@ -18,5 +18,9 @@ int main() {
     if (plan(bank, 2, 3000, 100, 999999999, true).valid) return 7; // cannot remove external funds
     const int64_t invalid[] = {-1};
     if (plan(invalid, 1, 0, 100, 20000, true).valid) return 8;
+    const int64_t excessive[] = {44250,18694};
+    p=plan(excessive,1,44250,15000,15000,true);
+    if(!p.valid || p.target!=15000 || p.quantities[0]!=15000) return 9;
+    if(!plan(excessive,1,44250,1000,15000,false).atLimit) return 10;
     return 0;
 }

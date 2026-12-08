@@ -29,8 +29,8 @@ The user must supply the game and runner separately. The plugin does not fetch g
 
 ## Validation status
 
-The clean local public-source build and 10/10 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
+The clean local public-source build and 11/11 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
 
-## Controller update 0.9.1
+## Controller update 0.9.2
 
 The controller state machine and EN/RU/numeric keyboard are covered by the tenth automated test. The bundled ViceHook has an optional full-pad input-isolation patch (see `../patches/README.md`); old hooks fall back to their original navigation block. XInput and SDL3 button/axis detours are build-checked, not validated on physical controllers in a live game.

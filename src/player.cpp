@@ -122,8 +122,8 @@ std::vector<std::string> cashLabels() {
     for (int64_t a : kCashSteps) v.push_back(money(a));
     return v;
 }
-int g_buckIdx = 4;  // $100,000
-const int64_t kBuckSteps[] = {1000, 5000, 15000, 50000, 100000, 500000, 1000000, 10000000, 100000000, 999999999};
+int g_buckIdx = 0;  // $1,000
+const int64_t kBuckSteps[] = {1000, 2500, 5000, 10000, 15000};
 std::vector<std::string> buckLabels() {
     std::vector<std::string> v;
     for (int64_t a : kBuckSteps) v.push_back(money(a));
@@ -136,16 +136,17 @@ std::string buckText() {
     const double t = util::now();
     if (t < s_next) return s_text;
     s_next = t + 1.0;
-    int64_t all[4] = {};
-    return s_text = wallet::balances(all) == wallet::Result::Ok ? money(all[1]) : "n/a";
+    int64_t checking = 0;
+    return s_text = wallet::readBucket(wallet::Bucket::Bank, &checking) == wallet::Result::Ok ? money(checking) : "n/a";
 }
 void buckChange(bool absolute) {
     const int64_t amount = kBuckSteps[std::max(0, std::min(g_buckIdx, int(sizeof kBuckSteps / sizeof *kBuckSteps) - 1))];
     int64_t before = 0, after = 0;
     const wallet::Result r = absolute ? wallet::set(amount, &before, &after, wallet::Bucket::Bank)
                                       : wallet::add(amount, &before, &after, wallet::Bucket::Bank);
+    g_moneyStatus = r == wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(r);
     if (r == wallet::Result::Ok) {
-        util::notify("BuckMe %s -> %s. The game's bank screens show it once you open them", money(before).c_str(), money(after).c_str());
+        util::notify("Checking balance %s -> %s. Purchase acceptance is not verified", money(before).c_str(), money(after).c_str());
         if (after < before + amount && !absolute) util::notify("BuckMe holds at most %s here", money(wallet::kBuckMeCap).c_str());
     }
     else if (r == wallet::Result::AtLimit) util::notify("BuckMe is already at %s", money(wallet::kBuckMeCap).c_str());
@@ -157,7 +158,7 @@ void cashChange(bool absolute, int64_t overrideAmount = 0) {
     const wallet::Result r = absolute ? wallet::set(amount, &before, &after) : wallet::add(amount, &before, &after);
     g_moneyStatus = r == wallet::Result::NoCashItem ? "Empty wallet: collect cash once" :
         r == wallet::Result::AtLimit ? "Wallet is full ($20,000)" :
-        r == wallet::Result::Ok ? "Balance verified" : wallet::text(r);
+        r == wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(r);
     if (r == wallet::Result::Ok) {
         util::notify("Cash %s -> %s. The game shows it after your next purchase or shop visit", money(before).c_str(), money(after).c_str());
         if (after < before + amount && !absolute) util::notify("The wallet holds at most %s; bigger purchases come out of your BuckMe account", money(wallet::kWalletCap).c_str());
@@ -252,16 +253,23 @@ int buildMenu() {
             })
             .action("Fill Wallet", "Set an existing wallet to $20,000. Cannot recreate a wallet item removed at $0.", [] { cashChange(true, wallet::kWalletCap); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
-        const char* buckTail = " Your bank balance is BuckMe plus any savings account; Add raises BuckMe. The row above shows the new balance at once; the "
-                               "game's bank screens catch up when you open them. At most $999,999,999. Works through the game's inventory code on game build 1.0.2.1 only.";
+        const char* buckTail = " Changes only the first checking stack, preserving savings. Conservative editing cap: $15,000; higher story-tier caps are not detected. A balance readback does not verify a purchase.";
         ui::get(id)
-            .info("BuckMe", "Your bank balance as the game counts it (BuckMe plus any savings account), refreshed once a second. n/a while it can't be read.", buckText).exp()
+            .info("BuckMe", "First checking-account stack only. Savings and the aggregate bank display are separate.", buckText).exp()
             .list("BuckMe Amount", &g_buckIdx, buckLabels(), "The amount Add BuckMe adds to your BuckMe balance.").exp()
             .action("Add BuckMe", ok ? std::string("Adds the BuckMe Amount to your BuckMe balance.") + buckTail : "Not available: " + why + ".", [] { buckChange(false); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
         ui::get(id)
-            .action("Set BuckMe", "Not available yet: setting the BuckMe balance doesn't work reliably, so it's switched off. Use Add BuckMe.", [] {})
-            .na();
+            .action("Restore Checking to $15,000", "Set the first checking stack to $15,000 without changing savings. This is a conservative repair for excessive trainer edits; purchase acceptance still needs testing.", [] {
+                int64_t before=0, after=0;
+                const auto result=wallet::set(wallet::kBuckMeCap,&before,&after,wallet::Bucket::Bank);
+                g_moneyStatus=result==wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(result);
+                util::notify("%s", workshop::russian(g_moneyStatus).c_str());
+            });
+        if (ok) ui::get(id).exp(); else ui::get(id).na();
+        ui::get(id).info("Bank Total (includes savings)", "Aggregate bank getter; do not treat it as the checking balance.", [] {
+            int64_t balances[4]={};return wallet::balances(balances)==wallet::Result::Ok ? money(balances[1]) : "n/a";
+        });
     }
     ui::get(id)
         .action("Heal & Restore Vitals", "Full health and all six vitals.", [] { heal(); util::notify("Healed"); })
