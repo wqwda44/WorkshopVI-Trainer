@@ -2,7 +2,7 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/latest)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 **По-русски:** трейнер с русским и английским меню, поиском команд, избранным, ESP людей/машин и моделей лута. Сообщество и новости: **[WorkshopVI](https://t.me/WorkshopVI)**. Меню — **F3**, избранное — **Tab / X**, сейфы и наркотики — **ESP и радар → ESP лута**. Поддерживается версия игры 1.0.2.1; другие Windows-загрузчики с совместимым ViceHook требуют проверки. Маркер объекта не гарантирует, что внутри есть лут. Новые функции 0.9 ещё не проверены в живой игре.
 

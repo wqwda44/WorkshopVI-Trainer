@@ -26,3 +26,7 @@ The loot catalogue contains 78 selected prop names found in a local archive name
 Treat the trainer as an optional mod, not a runner. Install its versioned release into the selected runner's actual mods directory, preserve `WorkshopTrainer/` user state, avoid duplicate `.asi`/`.dll` entry points, and show the compatibility matrix. Keep or explicitly back up an existing hook rather than overwriting silently. A source build can be reviewed and reproduced with CMake and the CI workflow.
 
 The user must supply the game and runner separately. The plugin does not fetch game files. Public packages exclude game-derived preview images and personal settings.
+
+## Validation status
+
+The clean local public-source build and 9/9 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
