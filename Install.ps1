@@ -21,7 +21,8 @@ if ($InstallViceHook -and (Test-Path -LiteralPath $hookTarget)) {
     }
 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-$backup = Join-Path $targetMods ('WorkshopTrainer-backup-' + $stamp)
+$backupRoot = Join-Path (Split-Path -Parent $targetMods) 'WorkshopTrainer-backups'
+$backup = Join-Path $backupRoot $stamp
 New-Item -ItemType Directory -Path $backup | Out-Null
 $legacyDll = Join-Path $targetMods 'WorkshopTrainer.dll'
 $targetTrainer = Join-Path $targetMods 'WorkshopTrainer.asi'
