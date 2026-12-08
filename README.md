@@ -1,0 +1,72 @@
+# WorkshopVI Trainer
+
+A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
+
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/latest)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+
+**По-русски:** трейнер с русским и английским меню, поиском команд, избранным, ESP людей/машин и моделей лута. Сообщество и новости: **[WorkshopVI](https://t.me/WorkshopVI)**. Меню — **F3**, избранное — **Tab / X**, сейфы и наркотики — **ESP и радар → ESP лута**. Поддерживается версия игры 1.0.2.1; другие Windows-загрузчики с совместимым ViceHook требуют проверки. Маркер объекта не гарантирует, что внутри есть лут. Новые функции 0.9 ещё не проверены в живой игре.
+
+## Features
+
+- Player protection, movement, weapons, wardrobe, NPCs, bodyguards, world controls and teleport bookmarks inherited from Kerosene.
+- Clear menu groups, bilingual command search and up to 32 favorites: **Tab / gamepad X**.
+- Ped/vehicle ESP, radar, crosshair, health, speed and driver-seat labels; one-click people, hostile, police and vehicle presets.
+- **Loot ESP** for 78 known prop models: 8 safes, 35 drug packages/containers and 35 cash props. Incremental spatial queries, category filters, distance and optional model names.
+- Vehicle remote selection, repair, stop, freeze, hold, upward/forward throw and entry into a free driver seat. One-shot stop/repair for up to 24 nearby vehicles.
+- Saved cheat presets, RU/EN settings and optional performance diagnostics.
+- Wanted controls display the character's current level, law score and active witnesses separately. Never Wanted does not claim to erase all incidents or recognition history.
+
+Loot ESP identifies **loaded object models**, not inventory contents or confirmed rewards. Decorative/empty props may match, and only the nearest object of each model is queried. It cannot reveal objects the game has not streamed in. Search is experimental and needs live-game validation.
+
+At **$0**, the game may remove the wallet currency item. Recreating it is not implemented. Collect some cash normally before using **Fill Wallet**; cash is capped at $20,000. BuckMe is separate. The HUD may refresh only after a real transaction.
+
+## Compatibility
+
+Runner versions and game builds are different things. This trainer targets **Xbox Series game 1.0.2.1 / PE stamp 1794606036**. Unknown game builds are blocked before gameplay calls. This is not a promise of universal build support.
+
+| Environment | Status |
+| --- | --- |
+| Windows CNF-Larp Community + bundled ViceHook ABI | Previous versions used locally; 0.9 changes still need live validation |
+| Other Windows CNF/Larp variants | Portable installation available; runtime testing needed |
+| Windows VIctory forks, Darner, FoxHound, ReVIctory | Candidate hosts when they load the compatible ViceHook ABI; unverified here |
+| Linux / macOS | This Windows DLL is not a native build for these systems |
+| Other game builds | Blocked; need native/build tables and validation |
+
+The SDK describes the optional `getPadState` export; the trainer resolves it dynamically and falls back to XInput when absent. A differently named runner does not need a different trainer DLL if the game build, Windows ABI and hook match. A launcher that cannot load ViceHook needs an adapter; copying the file alone will not add that capability.
+
+## Install
+
+1. Close the game. Extract the release ZIP.
+2. Find the **actual mods directory used by your runner**. Do not copy into the game archive directory.
+3. Run:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -ModsDirectory 'D:\MyRunner\mods' -InstallViceHook
+   ```
+
+   Existing ViceHook installations are kept by default. To deliberately replace a different hook after checking compatibility, add `-ReplaceViceHook`. The installer backs up replaced binaries and preserves existing settings, favorites, routes and catalogues.
+4. Start your runner normally. Open **F3** or **RB + d-pad left**.
+
+The portable plugin is `WorkshopTrainer.asi`, loaded by ViceHook. An existing `WorkshopTrainer.dll` installation is updated in place; do not install both entry points. Install one trainer copy per mods folder. The ZIP does not configure or install your game or runner.
+
+Use **Up/Down**, **Enter/A**, **Left/Right**, **Backspace/B**. Open **ESP & Radar → Loot ESP** for safe/drug/cash prop markers. **Settings → Language** selects Russian or English. **Settings → About** includes the WorkshopVI community link; the software never opens Telegram automatically.
+
+## Build and tests
+
+Requirements: Windows x64, Visual Studio 2022 C++ tools, a Windows SDK and CMake 3.21+.
+
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The import library is generated from `sdk/vicehook/ViceHook.def`; no game executable or external SDK download is required to build the plugin. Supply `-DVICEHOOK_LIBRARY=...` to use your own import library. The runtime hook is separate; its pinned provenance is documented in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Automated tests cover command navigation, remote/area lifecycle, loot scan budgets and filtering, wallet amount planning, translations, catalogues, preset persistence and performance calculations. They use game/native adapters and **do not substitute for testing the game**. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Assets and attribution
+
+Trainer modifications are MIT licensed. Preserve the Kerosene and third-party notices. Public releases contain no game archives, saves, keys or extracted game preview PNGs. Preview rendering source is included for local use; missing pictures are handled by the menu. Catalogue and NativeDB attribution is retained in the notices. This is an independent project with no endorsement from Rockstar, Take-Two or AmericasLauncher.
+
+Community: **https://t.me/WorkshopVI**. Report the runner version, game build, trainer version and relevant ViceHook log lines when describing a bug; remove personal paths before posting logs.

@@ -1,0 +1,16 @@
+build/
+.vs/
+*.user
+*.pdb
+*.obj
+*.lib
+*.exp
+*.dll
+*.asi
+settings.ini
+state.ini
+favorites.txt
+*.log
+*.csv
+data/previews/
+__pycache__/

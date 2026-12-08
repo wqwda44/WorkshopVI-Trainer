@@ -1,0 +1,30 @@
+name: Windows build and tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Stage plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path build/package/mods/WorkshopTrainer -Force
+          Copy-Item build/Release/WorkshopTrainer.dll build/package/mods/WorkshopTrainer.asi
+          Copy-Item data/* build/package/mods/WorkshopTrainer -Recurse
+          Copy-Item README.md,THIRD-PARTY-NOTICES.md,LICENSE,Install.ps1 build/package
+          Copy-Item licenses build/package/licenses -Recurse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkshopVI-plugin-windows-x64
+          path: build/package
