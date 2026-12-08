@@ -314,6 +314,7 @@ int buildMenu() {
         .info("Workshop Trainer", "Story-mode trainer for Windows runners with the compatible ViceHook ABI.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
         .info("WorkshopVI Community", "News, feedback and support: https://t.me/WorkshopVI", [] { return std::string("t.me/WorkshopVI"); })
         .info("Compatibility", "Game 1.0.2.1. CNF verified; other ViceHook-compatible Windows runners require runtime testing. Unsupported game builds are blocked.")
+        .info("worldsmith by worldsmithh", "Cash and bank transaction methods adapted from WorldSmithTrainerVI (GPL-3.0-or-later). See WorldSmith attribution notice.")
         .info("Kerosene", "Original trainer features by ACDevkit and Kerosene contributors. MIT licence.")
         .info("Target", "", [] { return std::string(KEROSENE_GAME_BUILD_STR); })
         .info("ViceHook", "Script hook, overlay and spawn calls: github.com/0x000NULL/vicehook (MIT).")

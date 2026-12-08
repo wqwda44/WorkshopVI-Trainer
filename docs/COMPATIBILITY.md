@@ -29,8 +29,12 @@ The user must supply the game and runner separately. The plugin does not fetch g
 
 ## Validation status
 
-The clean local public-source build and 11/11 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
+The clean local public-source build and 13/13 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
 
-## Controller update 0.9.2
+## Controller update 0.9.1
 
 The controller state machine and EN/RU/numeric keyboard are covered by the tenth automated test. The bundled ViceHook has an optional full-pad input-isolation patch (see `../patches/README.md`); old hooks fall back to their original navigation block. XInput and SDL3 button/axis detours are build-checked, not validated on physical controllers in a live game.
+
+## Money transactions 0.10.0
+
+Adapted from **worldsmith by worldsmithh**, pinned commit `71842047586d8cefcdbc9472be070a5c6d844227`. Cash uses the inventory query transaction; bank uses a create-stack transaction attached to the first ACCOUNT under BANKS. Calls run on the ViceHook worker script fiber and are guarded by the known build and function signatures. No direct currency quantity writes remain. Game limits apply. Unconfirmed submissions block retries; receipts report observed changes only. Thirteen local tests passed, including production-code adapters; live purchases and runner/thread integration still require gameplay validation. See [NOTICE](../NOTICE.md) and the [GPL licence](../LICENSE).

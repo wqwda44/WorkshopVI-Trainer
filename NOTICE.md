@@ -1,0 +1,9 @@
+# WorkshopVI licensing and attribution
+
+WorkshopVI 0.10.0 and later combines MIT-licensed Kerosene/Workshop code with transaction methods adapted from **worldsmith by worldsmithh** and the worldsmith contributors, under **GPL-3.0-or-later**, with the author-attribution preservation term in [WorldSmith-NOTICE.md](licenses/WorldSmith-NOTICE.md).
+
+The corresponding transaction source is `src/workshop_money_transaction.cpp`, adapted from `core/src/spawn.rs::give_cash` and `core/src/garage.rs::create_stack`, commit `71842047586d8cefcdbc9472be070a5c6d844227` of https://github.com/worldsmithh/WorldSmithTrainerVI. Source modifications and verification logic are included. No WorldSmith art is used.
+
+The combined trainer is distributed under GPL-3.0-or-later and that attribution term. Original MIT permissions on Kerosene, previously released Workshop code and ViceHook are preserved. See the original MIT notice under `licenses/Kerosene-and-Workshop-MIT-through-0.9.2.txt`, third-party notices and component licences. Earlier Workshop releases retain their original licences.
+
+The documentation and in-game About page visibly credit **worldsmith by worldsmithh**. Preserve this credit and the complete WorldSmith attribution notice when redistributing or adapting the transaction work.

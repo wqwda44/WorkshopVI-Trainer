@@ -129,7 +129,7 @@ int buildMenu();
 void tick(double now);
 void reset();
 }  // namespace player
-// Story-mode cash through the game's own inventory code (wallet.cpp). Build 1.0.2.1 only: every call is
+// Legacy story-mode inventory reader (wallet.cpp). Build 1.0.2.1 only: every call is
 // signature-checked and guarded, and a fault switches it off for the session.
 namespace wallet {
 enum class Result { Ok, Unsupported, NoPlayer, NotReady, NoCashItem, Invalid, AtLimit, Faulted, NotApplied };
@@ -141,10 +141,9 @@ bool supported(std::string* why = nullptr);
 Result readBucket(Bucket bucket, int64_t* quantity, int* stacks = nullptr);  // the first stack's quantity (BuckMe = the first Bank stack) and how many stacks there are
 Result balances(int64_t out[4]);  // the game's own getters: cash, bank, stash, total (for diagnosis)
 Result read(int64_t* cash);                                              // the game's own cash getter
-// Wallet: capped at kWalletCap. Bank: only the first checking stack, capped conservatively at kBuckMeCap; other stacks are preserved.
-// Stash: the item's own quantity.
-Result add(int64_t amount, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);  // amount > 0
-Result set(int64_t value, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);   // value >= 1 (an emptied item may be removed)
+// Legacy mutation entry points are disabled and return Unsupported; use moneytx for credits.
+Result add(int64_t amount, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);
+Result set(int64_t value, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);
 }  // namespace wallet
 // Vehicle mod parts read through the game's own code (vehmods.cpp): research for the lab command `vmod`.
 namespace vmods {

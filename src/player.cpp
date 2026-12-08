@@ -5,6 +5,7 @@
 // (move rate every frame) and switching one off applies the "off" value once.
 #include "kerosene.h"
 #include "workshop_language.hpp"
+#include "workshop_money_transaction.hpp"
 
 namespace player {
 namespace {
@@ -72,7 +73,7 @@ void runBoost(const Ped& p, float mult) {
 }
 
 // The story wallet is inventory item 7C407083 in slot F8248DC6 of your story character; the record's quantity (+0x30) is the
-// cash on the HUD (2480 -> 2447 when 33 was spent, 2026-12). This read is for the display; wallet.cpp changes it (research\cash\NOTES.md).
+// cash on the HUD (2480 -> 2447 when 33 was spent, 2026-12). This read is for the display; moneytx submits inventory transactions (research\cash\NOTES.md).
 bool walletRecord(uint64_t guid[2], uint32_t* qty) {
     constexpr uint32_t kWalletItem = 0x7C407083u, kWalletSlot = 0xF8248DC6u;
     const int inv = vh::invoke<int>(0x5C09919CEC2DCB5Dull, game::basePed());  // _INVENTORY_GET_INVENTORY_ID_FROM_PED
@@ -123,13 +124,13 @@ std::vector<std::string> cashLabels() {
     return v;
 }
 int g_buckIdx = 0;  // $1,000
-const int64_t kBuckSteps[] = {1000, 2500, 5000, 10000, 15000};
+const int64_t kBuckSteps[] = {1000, 2500, 5000, 10000, 15000, 100000, 1000000};
 std::vector<std::string> buckLabels() {
     std::vector<std::string> v;
     for (int64_t a : kBuckSteps) v.push_back(money(a));
     return v;
 }
-// Player > BuckMe: your bank balance as the game counts it (every bank account), at most once a second while on screen.
+// Player > BuckMe: the account selected by the transaction backend, at most once a second while on screen.
 std::string buckText() {
     static double s_next = 0;
     static std::string s_text;
@@ -137,33 +138,40 @@ std::string buckText() {
     if (t < s_next) return s_text;
     s_next = t + 1.0;
     int64_t checking = 0;
-    return s_text = wallet::readBucket(wallet::Bucket::Bank, &checking) == wallet::Result::Ok ? money(checking) : "n/a";
+    return s_text = moneytx::bankBalance(checking) ? money(checking) : "n/a";
+}
+bool g_moneyBusy=false;
+void creditMoney(bool bank,int64_t amount,bool topUp) {
+    if(g_moneyBusy) { util::notify("A money transaction is already running");return; }
+    g_moneyBusy=true;
+    if(!jobs::post("Money transaction",[bank,amount,topUp] {
+        int64_t current=0;
+        const bool readable=bank ? moneytx::bankBalance(current) : wallet::read(&current)==wallet::Result::Ok;
+        if(!readable) {
+            g_moneyStatus="Player inventory is not ready";g_moneyBusy=false;
+            util::notify("%s",workshop::russian(g_moneyStatus).c_str());return;
+        }
+        const int64_t add=topUp ? std::max<int64_t>(0,amount-current) : amount;
+        if(!add) {
+            g_moneyStatus="Balance already reaches the top-up target";g_moneyBusy=false;
+            util::notify("%s",workshop::russian(g_moneyStatus).c_str());return;
+        }
+        moneytx::Receipt receipt;
+        const auto result=moneytx::credit(bank,add,receipt);
+        g_moneyStatus=moneytx::text(result);
+        util::notify("%s",workshop::russian(g_moneyStatus).c_str());
+        if(result==moneytx::Result::Applied)
+            util::notify("%s: %s -> %s",receipt.bank ? "Bank account" : "Cash",money(receipt.before).c_str(),money(receipt.after).c_str());
+        g_moneyBusy=false;
+    }))g_moneyBusy=false;
 }
 void buckChange(bool absolute) {
-    const int64_t amount = kBuckSteps[std::max(0, std::min(g_buckIdx, int(sizeof kBuckSteps / sizeof *kBuckSteps) - 1))];
-    int64_t before = 0, after = 0;
-    const wallet::Result r = absolute ? wallet::set(amount, &before, &after, wallet::Bucket::Bank)
-                                      : wallet::add(amount, &before, &after, wallet::Bucket::Bank);
-    g_moneyStatus = r == wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(r);
-    if (r == wallet::Result::Ok) {
-        util::notify("Checking balance %s -> %s. Purchase acceptance is not verified", money(before).c_str(), money(after).c_str());
-        if (after < before + amount && !absolute) util::notify("BuckMe holds at most %s here", money(wallet::kBuckMeCap).c_str());
-    }
-    else if (r == wallet::Result::AtLimit) util::notify("BuckMe is already at %s", money(wallet::kBuckMeCap).c_str());
-    else util::notify("BuckMe not changed: %s", wallet::text(r));
+    const auto amount=kBuckSteps[std::clamp(g_buckIdx,0,int(sizeof kBuckSteps/sizeof *kBuckSteps)-1)];
+    creditMoney(true,amount,absolute);
 }
-void cashChange(bool absolute, int64_t overrideAmount = 0) {
-    const int64_t amount = overrideAmount > 0 ? overrideAmount : kCashSteps[std::max(0, std::min(g_cashIdx, int(sizeof kCashSteps / sizeof *kCashSteps) - 1))];
-    int64_t before = 0, after = 0;
-    const wallet::Result r = absolute ? wallet::set(amount, &before, &after) : wallet::add(amount, &before, &after);
-    g_moneyStatus = r == wallet::Result::NoCashItem ? "Empty wallet: collect cash once" :
-        r == wallet::Result::AtLimit ? "Wallet is full ($20,000)" :
-        r == wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(r);
-    if (r == wallet::Result::Ok) {
-        util::notify("Cash %s -> %s. The game shows it after your next purchase or shop visit", money(before).c_str(), money(after).c_str());
-        if (after < before + amount && !absolute) util::notify("The wallet holds at most %s; bigger purchases come out of your BuckMe account", money(wallet::kWalletCap).c_str());
-    }
-    else util::notify("Cash not changed: %s", workshop::russian(g_moneyStatus).c_str());
+void cashChange(bool topUp,int64_t overrideAmount=0) {
+    const auto amount=overrideAmount>0 ? overrideAmount : kCashSteps[std::clamp(g_cashIdx,0,int(sizeof kCashSteps/sizeof *kCashSteps)-1)];
+    creditMoney(false,amount,topUp);
 }
 }  // namespace
 
@@ -224,49 +232,39 @@ int buildMenu() {
             setWanted(S.wanted);
             util::notify("Wanted level %d", PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()));
         })
-        .info("Cash", "Your story character's wallet as the game's inventory reports it, refreshed twice a second. Add Cash and Set Cash "
+        .info("Cash", "Your story character's wallet as the game's inventory reports it, refreshed twice a second. Add Cash and Top Up Cash "
               "below change it. n/a while it can't be read.", cashText).exp()
-        .list("Cash Amount", &g_cashIdx, cashLabels(), "The amount Add Cash adds, or Set Cash sets your wallet to. GTA VI caps pocket cash at $20,000 per character: above that, shops reject your purchases.").exp();
+        .list("Cash Amount", &g_cashIdx, cashLabels(), "Amount to credit or top up through the game transaction. Wallet cap stays at its stock value.").exp();
     {
         std::string why;
-        const bool ok = wallet::supported(&why);
-        const char* tail = " The Cash row above shows the new amount at once, but the game's own cash display only catches up after your next "
-                           "purchase or when you open a shop. The wallet holds at most $20,000 (the game's own limit; shops take cash for purchases up to $1,000 "
-                           "and charge bigger ones to your BuckMe account). Needs at least $1 in your wallet first (the game removes an empty cash item). "
-                           "Works through the game's inventory code on game build 1.0.2.1 only.";
+        const bool ok = moneytx::supported();
+        if(!ok)why="transaction code does not match this build";
+        const char* tail = " Uses the game's transaction path, credited to worldsmith by worldsmithh. Can create a missing $0 wallet. The game enforces its own cap; check the transaction receipt and a purchase.";
         ui::get(id)
             .action("Add Cash", ok ? std::string("Adds the Cash Amount to your wallet.") + tail : "Not available: " + why + ".", [] { cashChange(false); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
         ui::get(id)
-            .action("Set Cash", ok ? std::string("Sets your wallet to exactly the Cash Amount.") + tail : "Not available: " + why + ".", [] { cashChange(true); });
+            .action("Top Up Cash", ok ? std::string("Adds only the amount needed to reach Cash Amount. Never subtracts money.") + tail : "Not available: " + why + ".", [] { cashChange(true); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
         ui::get(id)
-            .info("Money Status", "At $0 the game may remove the wallet item. Collect cash normally once, then Fill Wallet works. BuckMe is a separate bank balance.", [] { return workshop::russian(g_moneyStatus); })
-            .action("Check Wallet", "Read the real wallet balance and check whether an editable cash item exists.", [] {
-                int64_t balance = 0, quantity = 0;
-                const auto read = wallet::read(&balance);
-                const auto item = read == wallet::Result::Ok ? wallet::readBucket(wallet::Bucket::Wallet, &quantity) : read;
-                g_moneyStatus = item == wallet::Result::NoCashItem ? "Empty wallet: collect cash once" :
-                    item == wallet::Result::Ok ? "Wallet is ready" : wallet::text(item);
-                util::notify("Wallet balance: %s", read == wallet::Result::Ok ? money(balance).c_str() : "n/a");
-                util::notify("%s", workshop::russian(g_moneyStatus).c_str());
+            .info("Money Status", "Transaction receipt status. Empty-wallet creation is delegated to the game. A real purchase remains the final check.", [] { return workshop::russian(g_moneyStatus); })
+            .action("Check Wallet", "Read cash and transaction-bank account balances without changing them.", [] {
+                int64_t cash=0, bank=0;
+                if(wallet::read(&cash)!=wallet::Result::Ok) { util::notify("Player inventory is not ready");return; }
+                const bool bankOk=moneytx::bankBalance(bank);
+                util::notify("Cash %s; transaction bank %s",money(cash).c_str(),bankOk ? money(bank).c_str() : "n/a");
+                g_moneyStatus="Balances read; no purchase tested";
             })
-            .action("Fill Wallet", "Set an existing wallet to $20,000. Cannot recreate a wallet item removed at $0.", [] { cashChange(true, wallet::kWalletCap); });
+            .action("Fill Wallet", "Top up cash to $20,000 using the game transaction, including an empty wallet.", [] { cashChange(true, wallet::kWalletCap); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
-        const char* buckTail = " Changes only the first checking stack, preserving savings. Conservative editing cap: $15,000; higher story-tier caps are not detected. A balance readback does not verify a purchase.";
+        const char* buckTail = " Creates a cash stack through the game's inventory transaction in a bank account. Other accounts are left alone. Limits/rejection belong to the game, not a raw-memory edit.";
         ui::get(id)
-            .info("BuckMe", "First checking-account stack only. Savings and the aggregate bank display are separate.", buckText).exp()
+            .info("BuckMe", "Balance of the account selected by the transaction backend. Total bank including other accounts is separate.", buckText).exp()
             .list("BuckMe Amount", &g_buckIdx, buckLabels(), "The amount Add BuckMe adds to your BuckMe balance.").exp()
             .action("Add BuckMe", ok ? std::string("Adds the BuckMe Amount to your BuckMe balance.") + buckTail : "Not available: " + why + ".", [] { buckChange(false); });
         if (ok) ui::get(id).exp(); else ui::get(id).na();
-        ui::get(id)
-            .action("Restore Checking to $15,000", "Set the first checking stack to $15,000 without changing savings. This is a conservative repair for excessive trainer edits; purchase acceptance still needs testing.", [] {
-                int64_t before=0, after=0;
-                const auto result=wallet::set(wallet::kBuckMeCap,&before,&after,wallet::Bucket::Bank);
-                g_moneyStatus=result==wallet::Result::Ok ? "Inventory changed; purchase not verified" : wallet::text(result);
-                util::notify("%s", workshop::russian(g_moneyStatus).c_str());
-            });
-        if (ok) ui::get(id).exp(); else ui::get(id).na();
+        ui::get(id).action("Top Up Bank Account", "Credit only the difference needed to reach BuckMe Amount, through the game transaction. Does not reduce existing funds.", [] { buckChange(true); });
+        if(ok)ui::get(id).exp();else ui::get(id).na();
         ui::get(id).info("Bank Total (includes savings)", "Aggregate bank getter; do not treat it as the checking balance.", [] {
             int64_t balances[4]={};return wallet::balances(balances)==wallet::Result::Ok ? money(balances[1]) : "n/a";
         });

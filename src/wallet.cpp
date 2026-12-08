@@ -1,22 +1,7 @@
-// Kerosene - the wallet: read and change story-mode cash through the game's own inventory code.
-//
-// Why this and not a native: GTA VI has no MONEY:: natives, SET_PED_MONEY writes a separate 16-bit carried-cash
-// field, and scanning memory for the wallet froze the game (research\cash\NOTES.md). The balance is an int64 on
-// the player's cash inventory item. Two open projects found how to reach that item without scanning: ask the game
-// itself, by walking the player's inventory with the game's own functions, then write the one number.
-//   KillianG/gta6-mod-sdk, src/game/wallet.cpp (MIT)   - the walk, the item checks, the HUD update call
-//   letilav0/VISE, plugins/vise-menu/src/scarlett_runtime.cpp (MIT) - the same item and RVAs, and the bucket hashes
-// Both are for this exact build (PE timestamp 0x6AF783D4 = 1794606036, Xbox Series 1.0.2.1), and so is this file.
-//
-// What keeps it from hurting anything:
-//  - nothing is called unless the image has this build's timestamp and size, AND the first bytes of every game
-//    function used match what the two projects recorded;
-//  - every call into the game and every raw read is under SEH, and a fault switches the feature off for the session;
-//  - the item is checked before anything is written (its definition's type hash is the cash item, the balance is
-//    plausible), and the write is read back;
-//  - nothing here runs until you press a menu row (or a lab command). No hooks, no scanning, no timer.
-// The cash on the HUD redraws on the next real purchase; the game's own bookkeeping (the four balance getters)
-// is re-read after a write and the HUD's "wallet updated" message is posted, as the game's own handler does.
+// Legacy build-guarded story inventory reader (original MIT components).
+// Inventory traversal derived from KillianG/gta6-mod-sdk and letilav0/VISE.
+// Direct quantity mutation has been removed. Legacy add/set entry points return Unsupported.
+// Gameplay credits now use workshop_money_transaction.cpp and its WorldSmith attribution.
 #include "kerosene.h"
 #include "workshop_wallet.hpp"
 
@@ -223,119 +208,14 @@ int guardedCollect(uint64_t ped, uint32_t bucketHash, Scan* scan) {
     }
 }
 
-bool guardedWrite64(uint64_t address, int64_t value) {
-    __try {
-        *reinterpret_cast<volatile int64_t*>(address) = value;
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
-}
-
 Result faulted(const char* where) {
     g_faulted = true;
     util::log("wallet: %s faulted; cash editing is off for this session", where);
     return Result::Faulted;
 }
 
-// Add or set a currency amount. Wallet before/after are what the game getter
-// reports for wallet cash; Bank before/after refer to its first checking stack, preserving savings.
-Result apply(Bucket bucket, bool absolute, int64_t v, int64_t* beforeOut, int64_t* afterOut) {
-    if (g_faulted) return Result::Faulted;
-    if (!check()) return Result::Unsupported;
-    if (v < 1) return Result::Invalid;  // never ask for 0: the game may delete an emptied item, and then there is nothing left to change
-    const bool isWallet = bucket == Bucket::Wallet;
-    const int64_t limit = isWallet ? kWalletCap : kBuckMeCap;
-    if (v > limit && absolute) v = limit;
-
-    uint64_t ped = 0;
-    if (!guardedPed(&ped)) return Result::NoPlayer;
-    Scan scan{};
-    scan.lookup = reinterpret_cast<ItemLookupFn>(g_base + kItemLookupRva);
-    const int walked = guardedCollect(ped, kBucketHash[int(bucket)], &scan);
-    if (walked == 3) return faulted("the inventory walk");
-    if (walked != 0) return Result::NotReady;
-    if (scan.count == 0) return Result::NoCashItem;
-
-    // Every stack must be what we think it is before a byte is written.
-    int64_t q[8] = {};
-    for (uint32_t k = 0; k < scan.count; ++k) {
-        uint64_t def = 0;
-        uint32_t type = 0;
-        if (!peek(scan.items[k] + kDefOff, &def, 8) || !def || !peek(def + kDefHashOff, &type, 4) || type != kMoneyItem ||
-            !peek(scan.items[k] + kQtyOff, &q[k], 8) || q[k] < 0 || q[k] > 1000000000000LL) {
-            util::log("wallet: blocked: a cash item failed its checks (type %08X)", type);
-            return Result::Invalid;
-        }
-    }
-    const int64_t qty = q[0];
-    // The bank getter includes savings and other stacks; it is not the checking balance.
-    int64_t now = qty, bankBefore = 0;
-    if (isWallet && !guardedBalance(kCashRva, &now)) return faulted("the balance getter");
-    if (bucket == Bucket::Bank && !guardedBalance(kBankRva, &bankBefore)) return faulted("the bank getter");
-    if (beforeOut) *beforeOut = now;
-
-    const auto plan = walletlogic::plan(q, isWallet ? scan.count : 1u, now, v, limit, absolute);
-    if (plan.atLimit) return Result::AtLimit;
-    if (!plan.valid) return Result::Invalid;
-    const int64_t target = plan.target;
-    auto nq = plan.quantities;
-    if (!isWallet) for (uint32_t k=1;k<scan.count;++k) nq[k]=q[k];
-    // Check every destination before the first write.
-    for (uint32_t k = 0; k < scan.count; ++k)
-        if (nq[k] != q[k] && !writable(scan.items[k] + kQtyOff, 8)) return Result::Invalid;
-    auto rollback = [&] {
-        bool ok = true;
-        for (uint32_t k = 0; k < scan.count; ++k)
-            if (nq[k] != q[k]) ok = guardedWrite64(scan.items[k] + kQtyOff, q[k]) && ok;
-        return ok;
-    };
-    for (uint32_t k = 0; k < scan.count; ++k) {
-        if (nq[k] == q[k]) continue;
-        int64_t verified = -1;
-        if (!guardedWrite64(scan.items[k] + kQtyOff, nq[k]) ||
-            !peek(scan.items[k] + kQtyOff, &verified, 8) || verified != nq[k]) {
-            rollback();
-            return faulted("the balance write/readback");
-        }
-    }
-    const int64_t newQty = nq[0];
-
-    int64_t after = newQty, cash = -1, bank = 0, stash = 0, total = 0;
-    bool hud = false;
-    bool balancesRead = false;
-    if (guardedBalance(kCashRva, &cash) && guardedBalance(kBankRva, &bank) && guardedBalance(kStashRva, &stash) &&
-        guardedBalance(kTotalRva, &total)) {
-        balancesRead = true;
-        if (isWallet) after = cash;
-        else if (bucket == Bucket::Bank && !peek(scan.items[0] + kQtyOff, &after, 8)) {
-            rollback(); return faulted("the checking balance verification");
-        }
-        // The "wallet updated" message is only posted for the wallet. After a bank change the screens showed about double the
-        // balance (2026-12-05) while the game's getters read it right; the message is the suspect, so the bank is left to the game.
-        if (isWallet && cash == target) hud = guardedHud(total, cash, stash, bank);
-    }
-    if (!balancesRead) { rollback(); return faulted("the balance verification"); }
-    if (afterOut) *afterOut = after;
-    std::string stacks;  // every stack of this container, first one is the one changed (BuckMe is the first Bank stack)
-    for (uint32_t i = 0; i < scan.count; ++i) {
-        int64_t sq = -1;
-        peek(scan.items[i] + kQtyOff, &sq, 8);
-        stacks += (i ? "," : "") + std::to_string(sq);
-    }
-    util::log("wallet: %s %s %lld: %u item(s) [%s], stack %lld -> %lld; game cash %lld bank %lld stash %lld total %lld; HUD message %s",
-              isWallet ? "wallet" : (bucket == Bucket::Bank ? "bank" : "stash"), absolute ? "set" : "add", static_cast<long long>(v), scan.count,
-              stacks.c_str(), static_cast<long long>(qty), static_cast<long long>(newQty), static_cast<long long>(cash), static_cast<long long>(bank),
-              static_cast<long long>(stash), static_cast<long long>(total), hud ? "posted" : "not posted");
-    const bool bankDeltaMatches = bucket != Bucket::Bank || bank == bankBefore + (target - now);
-    if ((isWallet || bucket == Bucket::Bank) && (after != target || !bankDeltaMatches)) {
-        util::log("wallet: rejected: game reports %lld, expected %lld; restoring quantities", static_cast<long long>(after), static_cast<long long>(target));
-        if (!rollback()) return faulted("the balance rollback");
-        if (afterOut) *afterOut = now;
-        return Result::NotApplied;
-    }
-    return Result::Ok;
-}
+// Legacy raw-memory currency edits were removed in 0.10.0.
+// Transactions live in workshop_money_transaction.cpp (worldsmith by worldsmithh).
 }  // namespace
 
 bool supported(std::string* why) {
@@ -392,8 +272,8 @@ Result balances(int64_t out[4]) {
     return Result::Ok;
 }
 
-Result add(int64_t amount, int64_t* before, int64_t* after, Bucket bucket) { return apply(bucket, false, amount, before, after); }
-Result set(int64_t value, int64_t* before, int64_t* after, Bucket bucket) { return apply(bucket, true, value, before, after); }
+Result add(int64_t, int64_t*, int64_t*, Bucket) { return Result::Unsupported; }
+Result set(int64_t, int64_t*, int64_t*, Bucket) { return Result::Unsupported; }
 
 #else  // the simulator, and builds that aren't MSVC: nothing to call
 bool supported(std::string* why) {

@@ -1,5 +1,12 @@
 # Kerosene changelog
 
+## Workshop Trainer 0.10.0-preview (2026-12-08)
+
+- Replace direct cash/bank quantity edits with game inventory transactions adapted from **worldsmith by worldsmithh**. Cash can create a missing $0 wallet; bank creates a cash stack in the selected account. Game limits remain in force.
+- Additive credits/top-ups, observed before/after receipts, signature guards and pending-transaction resubmission protection. Remove the old bank restore/edit path.
+- Combined release now GPL-3.0-or-later with the full WorldSmith attribution notice, documentation and in-game credit; prior MIT notices preserved.
+- 13/13 local tests passed, including production transaction adapters. Live purchase acceptance remains unverified.
+
 ## Workshop Trainer 0.9.2-preview (2026-12-08)
 
 - Direct Windows HID input fallback for Sony DualSense / DualSense Edge when XInput and hook/SDL supply no controller. Shared, read-only, overlapped input reports; no drivers, output reports or effects. USB, basic BT and enhanced BT decoding.

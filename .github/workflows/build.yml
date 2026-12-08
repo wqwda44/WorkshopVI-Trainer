@@ -22,7 +22,7 @@ jobs:
           New-Item -ItemType Directory -Path build/package/mods/WorkshopTrainer -Force
           Copy-Item build/Release/WorkshopTrainer.dll build/package/mods/WorkshopTrainer.asi
           Copy-Item data/* build/package/mods/WorkshopTrainer -Recurse
-          Copy-Item README.md,THIRD-PARTY-NOTICES.md,LICENSE,Install.ps1 build/package
+          Copy-Item README.md,THIRD-PARTY-NOTICES.md,NOTICE.md,LICENSE,Install.ps1 build/package
           Copy-Item licenses build/package/licenses -Recurse
           Copy-Item docs build/package/docs -Recurse
           Copy-Item patches build/package/patches -Recurse

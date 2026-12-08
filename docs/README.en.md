@@ -6,7 +6,7 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.2-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.10.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 
 
@@ -22,7 +22,7 @@ A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit
 
 Loot ESP identifies **loaded object models**, not inventory contents or confirmed rewards. Decorative/empty props may match, and only the nearest object of each model is queried. It cannot reveal objects the game has not streamed in. Search is experimental and needs live-game validation.
 
-At **$0**, the game may remove the wallet currency item. Recreating it is not implemented. Collect some cash normally before using **Fill Wallet**; cash is capped at $20,000. BuckMe is separate. The HUD may refresh only after a real transaction.
+Since **0.10.0**, cash and bank credits use game inventory transactions adapted from **[worldsmith by worldsmithh](https://github.com/worldsmithh/WorldSmithTrainerVI)**. Direct quantity writes have been removed. The cash operation can create a missing $0 wallet; the game enforces its own limits. **Add Cash** credits the selected amount; **Top Up Cash** and **Fill Wallet** credit only the difference to the target. BuckMe credits the first bank account found under BANKS, with its balance shown separately from the aggregate. Pending/unconfirmed transactions block resubmission. A balance receipt is not proof of spendability: **live purchase verification is still pending**.
 
 ## Compatibility
 
@@ -40,7 +40,7 @@ The SDK describes the optional `getPadState` export; the trainer resolves it dyn
 
 ## Install
 
-**Controller update in 0.9.2:** navigate with d-pad or left stick. Text fields have an EN/RU/numeric on-screen keyboard: **A type, X delete, Y/Start submit, B cancel, LB change page**. RB + d-pad left works in either press order. Rapid presses are no longer discarded by a 300 ms throttle. Noclip and free-camera movement pause while editing the menu. Keyboard-hotkey assignment still requires a keyboard; B cancels capture.
+**Controller update in 0.9.1:** navigate with d-pad or left stick. Text fields have an EN/RU/numeric on-screen keyboard: **A type, X delete, Y/Start submit, B cancel, LB change page**. RB + d-pad left works in either press order. Rapid presses are no longer discarded by a 300 ms throttle. Noclip and free-camera movement pause while editing the menu. Keyboard-hotkey assignment still requires a keyboard; B cancels capture.
 
 The bundled patched ViceHook isolates gamepad buttons and axes from gameplay while the menu is open. Install it with `-InstallViceHook -ReplaceViceHook` to upgrade an older hook; plugin-only updates retain old-hook compatibility but may not fully block game input. XInput and the runner's SDL3 controller paths are supported; no device drivers are installed. Real-device validation remains pending. Patch source and reproduction steps are in [patches](../patches/README.md).
 
@@ -75,6 +75,6 @@ Automated tests cover command navigation, remote/area lifecycle, loot scan budge
 
 ## Assets and attribution
 
-Trainer modifications are MIT licensed. Preserve the Kerosene and third-party notices. Public releases contain no game archives, saves, keys or extracted game preview PNGs. Preview rendering source is included for local use; missing pictures are handled by the menu. Catalogue and NativeDB attribution is retained in the notices. This is an independent project with no endorsement from Rockstar, Take-Two or AmericasLauncher.
+The combined trainer is **GPL-3.0-or-later**, with the WorldSmith attribution preservation term. Preserve **worldsmith by worldsmithh** in documentation and in-game credits, the full [WorldSmith notice](../licenses/WorldSmith-NOTICE.md), [NOTICE](../NOTICE.md), and component licences. Earlier Workshop releases and original MIT components retain their permissions. Public releases contain no game archives, saves, keys or extracted game preview PNGs. Preview rendering source is included for local use; missing pictures are handled by the menu. Catalogue and NativeDB attribution is retained in the notices. This is an independent project with no endorsement from Rockstar, Take-Two or AmericasLauncher.
 
 Community: **https://t.me/WorkshopVI**. Report the runner version, game build, trainer version and relevant ViceHook log lines when describing a bug; remove personal paths before posting logs.
