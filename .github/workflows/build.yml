@@ -26,6 +26,8 @@ jobs:
           Copy-Item licenses build/package/licenses -Recurse
           Copy-Item docs build/package/docs -Recurse
           Copy-Item patches build/package/patches -Recurse
+          New-Item -ItemType Directory -Path build/package/source -Force
+          git archive --format=zip --output=build/package/source/WorkshopVI-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
           name: WorkshopVI-plugin-windows-x64

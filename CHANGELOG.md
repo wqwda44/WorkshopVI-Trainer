@@ -1,5 +1,12 @@
 # Kerosene changelog
 
+## Workshop Trainer 0.10.1-preview (2026-12-08)
+
+- Block controller input at the game's pad ingestion calls while the menu/text keyboard is open, including direct DualSense HID runners. Method adapted from **worldsmith by worldsmithh**, extended to both sticks.
+- Keep isolation after menu close until held buttons, triggers and sticks return to neutral; expire the gate after 500 ms without a UI heartbeat. Never replace another mod's call patch.
+- Gate code lives outside the plugin and contains no plugin callbacks; unload expires the lease and restores owned calls. Writable data and executable code use separate pages.
+- Added executable x64 stub tests (buttons, both analog kinds, stack arguments, deadline expiry), production patch/restore/conflict tests and release-state tests. Live DualSense/game verification still pending.
+
 ## Workshop Trainer 0.10.0-preview (2026-12-08)
 
 - Replace direct cash/bank quantity edits with game inventory transactions adapted from **worldsmith by worldsmithh**. Cash can create a missing $0 wallet; bank creates a cash stack in the selected account. Game limits remain in force.

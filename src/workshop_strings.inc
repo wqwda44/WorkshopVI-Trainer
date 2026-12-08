@@ -369,3 +369,5 @@
 {"Balance of the account selected by the transaction backend. Total bank including other accounts is separate.", "Баланс счёта, выбранного для транзакции. Общий баланс всех счетов показан отдельно."},
 {"Credit only the difference needed to reach BuckMe Amount, through the game transaction. Does not reduce existing funds.", "Зачислить через транзакцию разницу до суммы BuckMe. Не уменьшает существующие деньги."},
 {"Cash and bank transaction methods adapted from WorldSmithTrainerVI (GPL-3.0-or-later). See WorldSmith attribution notice.", "Методы денежных транзакций адаптированы из WorldSmithTrainerVI (GPL-3.0-or-later). См. уведомление об авторстве WorldSmith."},
+
+{"Controller isolation unavailable; game may receive menu input", "Блокировка геймпада недоступна: нажатия меню могут попасть в игру"},

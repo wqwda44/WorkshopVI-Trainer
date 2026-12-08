@@ -6,7 +6,7 @@
 
 A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.10.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.10.1-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
 
 
 
@@ -78,3 +78,7 @@ Automated tests cover command navigation, remote/area lifecycle, loot scan budge
 The combined trainer is **GPL-3.0-or-later**, with the WorldSmith attribution preservation term. Preserve **worldsmith by worldsmithh** in documentation and in-game credits, the full [WorldSmith notice](../licenses/WorldSmith-NOTICE.md), [NOTICE](../NOTICE.md), and component licences. Earlier Workshop releases and original MIT components retain their permissions. Public releases contain no game archives, saves, keys or extracted game preview PNGs. Preview rendering source is included for local use; missing pictures are handled by the menu. Catalogue and NativeDB attribution is retained in the notices. This is an independent project with no endorsement from Rockstar, Take-Two or AmericasLauncher.
 
 Community: **https://t.me/WorkshopVI**. Report the runner version, game build, trainer version and relevant ViceHook log lines when describing a bug; remove personal paths before posting logs.
+
+## Controller isolation 0.10.1
+
+Direct HID bypassed the old XInput/SDL hook. The trainer now gates 18 game pad-ingestion calls: 14 buttons, two triggers and both sticks. Adapted from **worldsmith by worldsmithh** (`core/src/padmenu.rs`, pinned commit in NOTICE), extended with right-stick gating, ownership checks and executable-stub tests. All original call targets must match the supported game build before installation. Conflicting patches are left untouched and an in-game warning is shown. Menu input remains available from the original host sources. Blocking persists until buttons/triggers/sticks are released after closing, and expires after 500 ms without a UI heartbeat. This is build/test verified; live game input isolation still needs verification.

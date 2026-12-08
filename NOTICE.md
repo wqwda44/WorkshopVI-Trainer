@@ -7,3 +7,5 @@ The corresponding transaction source is `src/workshop_money_transaction.cpp`, ad
 The combined trainer is distributed under GPL-3.0-or-later and that attribution term. Original MIT permissions on Kerosene, previously released Workshop code and ViceHook are preserved. See the original MIT notice under `licenses/Kerosene-and-Workshop-MIT-through-0.9.2.txt`, third-party notices and component licences. Earlier Workshop releases retain their original licences.
 
 The documentation and in-game About page visibly credit **worldsmith by worldsmithh**. Preserve this credit and the complete WorldSmith attribution notice when redistributing or adapting the transaction work.
+
+Controller isolation in `src/workshop_input_gate.*` is adapted from `core/src/padmenu.rs` of **worldsmith by worldsmithh**, at the same pinned commit. Workshop adds right-stick gating, separate code/data pages, guarded ownership, release handling and executable tests.

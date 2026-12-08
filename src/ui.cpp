@@ -8,6 +8,7 @@
 #include "workshop_language.hpp"
 #include "workshop_navigation.hpp"
 #include "workshop_controller.hpp"
+#include "workshop_input_gate.hpp"
 #include <sstream>
 
 #include <deque>
@@ -297,7 +298,8 @@ namespace {
 std::deque<Menu> g_menus;  // deque: references stay valid while menus are created during building
 struct Frame { int menu; int sel; int top; };
 std::vector<Frame> g_nav;
-bool g_open = false, g_blockLinger = false;
+bool g_open = false;
+inputgate::Release g_inputRelease;
 float g_fade = 0.f, g_hl = 0.f;
 bool g_snap = true;
 
@@ -425,7 +427,7 @@ void open() {
     // Theme discovery is explicit in Settings. Do not scan/read files on every F3 press.
     g_snap = true;
 }
-void close() { g_open = false; g_blockLinger = true; }
+void close() { g_open = false; }
 bool isOpen() { return g_open; }
 bool hidden() { return settings.cleanMode && !g_open; }
 
@@ -439,6 +441,7 @@ bool g_pressedNow[256];   // this frame's view
 bool g_usingPad = false;
 controller::Input g_controller;
 bool g_padToggle = false;
+bool g_padHeld = false;
 uint16_t padBit(int vk);
 
 enum Btn { B_UP, B_DOWN, B_LEFT, B_RIGHT, B_SELECT, B_BACK, B_TOGGLE, B_COUNT };
@@ -632,6 +635,9 @@ bool inputFocused() { return gameInFront(); }
 static void pollPad() {
     util::Pad pad{};
     const bool available = util::padState(&pad);
+    g_padHeld = gameInFront() && available && (pad.buttons || pad.leftTrigger>30 || pad.rightTrigger>30 ||
+        std::abs(int(pad.lx))>8000 || std::abs(int(pad.ly))>8000 ||
+        std::abs(int(pad.rx))>8000 || std::abs(int(pad.ry))>8000);
     const auto frame = g_controller.update(gameInFront(), available, pad.buttons, pad.lx, pad.ly,
                                            isOpen() && !g_capturing);
     g_padToggle = frame.toggle;
@@ -747,6 +753,7 @@ static uint32_t menuInputBlock() {
 }
 
 static bool anyMenuKeyHeld() {
+    if(g_padHeld)return true;
     for (const BtnState& s : g_btn)
         if (s.down) return true;
     return false;
@@ -1621,15 +1628,24 @@ void tick(double now, float dt) {
     displayCaptureTick(now);
     updateInput(now);
     captureTick(now);
+    const bool wasOpen=g_open || g_text.active;
 
     if (g_text.active) {
         textInputFrame();
-        blockGameInput(menuInputBlock());
     } else {
         if (g_btn[B_TOGGLE].pressed) { if (g_open) close(); else open(); }
         else if (g_open) navigate();
-        if (g_open || (g_blockLinger && anyMenuKeyHeld())) blockGameInput(menuInputBlock());
-        else g_blockLinger = false;
+
+    }
+
+    const bool isolate=g_inputRelease.update(g_text.active || g_open || wasOpen,anyMenuKeyHeld());
+    if(isolate)blockGameInput(menuInputBlock());
+    if(!inputgate::tick(isolate)) {
+        static bool warned=false;
+        if(!warned) {
+            warned=true;
+            util::notify("%s",workshop::russian("Controller isolation unavailable; game may receive menu input").c_str());
+        }
     }
 
     // Animation

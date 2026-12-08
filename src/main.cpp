@@ -2,6 +2,7 @@
 // waits; the worker fiber (jobs.cpp) runs anything that has to wait for the game. Only one copy of Kerosene runs a
 // game (instance.cpp): any other copy's UI fiber waits in instance::waitForTurn and does nothing.
 #include "kerosene.h"
+#include "workshop_input_gate.hpp"
 #include "workshop_drive.hpp"
 #include "workshop_performance.hpp"
 #include "workshop_cheats.hpp"
@@ -247,6 +248,7 @@ void uiMain() {
             performance::stamp(2);
             settingsm::tick(now);
         }
+        if(g_unloaded)inputgate::tick(false);
         WAIT(0);
     }
 }
@@ -262,6 +264,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
         keyboardHandlerRegister(ui::onKeyboard);
         break;
     case DLL_PROCESS_DETACH:
+        inputgate::shutdown();
         if (!reserved) dualsense::shutdown();
         firstperson::shutdown();  // puts the game's camera call and view request back (no natives)
         keyboardHandlerUnregister(ui::onKeyboard);
