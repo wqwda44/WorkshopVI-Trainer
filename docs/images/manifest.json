@@ -1,0 +1,31 @@
+{
+  "generator": "tools/render_readme_art.py",
+  "provenance": "Original documentation illustrations. No game assets or gameplay screenshots.",
+  "license": "MIT",
+  "images": [
+    {
+      "file": "cover.png",
+      "width": 1600,
+      "height": 800,
+      "sha256": "d3ed61df43d0060a8de2f4fe24259a4764db76497db8dac414e952402bab576c"
+    },
+    {
+      "file": "loot-guide.png",
+      "width": 1600,
+      "height": 960,
+      "sha256": "fcaa3f36ec3d331e2fa342adbc70b8b759c6de4f6ab0df84c9db414e8221fd37"
+    },
+    {
+      "file": "menu-guide.png",
+      "width": 1600,
+      "height": 1050,
+      "sha256": "790017fe07954d7eaec38dcbfe36a8157aab36f35923299c9881f029b5243390"
+    },
+    {
+      "file": "social-preview.png",
+      "width": 1280,
+      "height": 640,
+      "sha256": "a1ab8875f006e013d5c0daadddd597a5da781dc4717309a36042ffbbfd299c66"
+    }
+  ]
+}

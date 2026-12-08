@@ -1,59 +1,175 @@
-# WorkshopVI Trainer
+<p align="center">
+  <img src="docs/images/cover.png" alt="WorkshopVI Trainer — русский и английский интерфейс, ESP, радар, поиск и избранное" width="100%">
+</p>
 
-A Windows x64 story-mode trainer based on [Kerosene](https://github.com/ACDevkit/Kerosene), using [ViceHook](https://github.com/ACDevkit/vicehook). Russian and English menus, command search and saved favorites.
+<h1 align="center">WorkshopVI Trainer</h1>
 
-**[Download the preview](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview)** · **[WorkshopVI Telegram — news, feedback and support](https://t.me/WorkshopVI)**
+<p align="center">
+  Трейнер сюжетного режима для GTA VI на Windows.<br>
+  Понятное меню, быстрый поиск, ESP и управление миром игры.
+</p>
 
-**По-русски:** трейнер с русским и английским меню, поиском команд, избранным, ESP людей/машин и моделей лута. Сообщество и новости: **[WorkshopVI](https://t.me/WorkshopVI)**. Меню — **F3**, избранное — **Tab / X**, сейфы и наркотики — **ESP и радар → ESP лута**. Поддерживается версия игры 1.0.2.1; другие Windows-загрузчики с совместимым ViceHook требуют проверки. Маркер объекта не гарантирует, что внутри есть лут. Новые функции 0.9 ещё не проверены в живой игре.
+<p align="center">
+  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview"><img alt="Версия 0.9.0 Preview" src="https://img.shields.io/badge/preview-0.9.0-A695FF?style=flat-square&amp;labelColor=111827"></a>
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-69F2E0?style=flat-square&amp;labelColor=111827">
+  <img alt="Интерфейс: русский и английский" src="https://img.shields.io/badge/языки-RU%20%2F%20EN-69F2E0?style=flat-square&amp;labelColor=111827">
+  <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/лицензия-MIT-A695FF?style=flat-square&amp;labelColor=111827"></a>
+  <a href="https://t.me/WorkshopVI"><img alt="Сообщество WorkshopVI в Telegram" src="https://img.shields.io/badge/Telegram-WorkshopVI-26A5E4?style=flat-square&amp;labelColor=111827"></a>
+</p>
 
-## Features
+<p align="center">
+  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview"><strong>Скачать трейнер</strong></a> ·
+  <a href="https://t.me/WorkshopVI"><strong>Новости и сообщество</strong></a> ·
+  <a href="docs/README.en.md">English</a> ·
+  <a href="docs/FAQ.ru.md">Частые вопросы</a>
+</p>
 
-- Player protection, movement, weapons, wardrobe, NPCs, bodyguards, world controls and teleport bookmarks inherited from Kerosene.
-- Clear menu groups, bilingual command search and up to 32 favorites: **Tab / gamepad X**.
-- Ped/vehicle ESP, radar, crosshair, health, speed and driver-seat labels; one-click people, hostile, police and vehicle presets.
-- **Loot ESP** for 78 known prop models: 8 safes, 35 drug packages/containers and 35 cash props. Incremental spatial queries, category filters, distance and optional model names.
-- Vehicle remote selection, repair, stop, freeze, hold, upward/forward throw and entry into a free driver seat. One-shot stop/repair for up to 24 nearby vehicles.
-- Saved cheat presets, RU/EN settings and optional performance diagnostics.
-- Wanted controls display the character's current level, law score and active witnesses separately. Never Wanted does not claim to erase all incidents or recognition history.
+> **Статус 0.9 Preview:** Windows x64, версия игры **1.0.2.1**. Чистая локальная сборка и **9 из 9 тестов** прошли. Новые функции 0.9 ещё требуют проверки в живой игре; совместимость со всеми раннерами не подтверждена.
 
-Loot ESP identifies **loaded object models**, not inventory contents or confirmed rewards. Decorative/empty props may match, and only the nearest object of each model is queried. It cannot reveal objects the game has not streamed in. Search is experimental and needs live-game validation.
+## Что умеет трейнер
 
-At **$0**, the game may remove the wallet currency item. Recreating it is not implemented. Collect some cash normally before using **Fill Wallet**; cash is capped at $20,000. BuckMe is separate. The HUD may refresh only after a real transaction.
-
-## Compatibility
-
-Runner versions and game builds are different things. This trainer targets **Xbox Series game 1.0.2.1 / PE stamp 1794606036**. Unknown game builds are blocked before gameplay calls. This is not a promise of universal build support.
-
-| Environment | Status |
+| Раздел | Возможности |
 | --- | --- |
-| Windows CNF-Larp Community + bundled ViceHook ABI | Previous versions used locally; 0.9 changes still need live validation |
-| Other Windows CNF/Larp variants | Portable installation available; runtime testing needed |
-| Windows VIctory forks, Darner, FoxHound, ReVIctory | Candidate hosts when they load the compatible ViceHook ABI; unverified here |
-| Linux / macOS | This Windows DLL is not a native build for these systems |
-| Other game builds | Blocked; need native/build tables and validation |
+| **Персонаж** | Здоровье, неуязвимость, невидимость, движение, оружие, внешний вид и анимации |
+| **Розыск и полиция** | Сброс и запрос уровня розыска, «Без розыска», текущий уровень, очки розыска и активные свидетели |
+| **Транспорт** | Каталог моделей, ремонт, защита, мощность и скорость, заводские варианты |
+| **Пульт машины** | Выбор машины, дистанционный ремонт, остановка, заморозка, удержание, бросок и посадка за свободный руль |
+| **Действия рядом** | Разово остановить или отремонтировать до **24 машин** в радиусе **10–100 м**, исключая текущую машину игрока |
+| **ESP и радар** | Люди, машины, здоровье, расстояние, скорость, наличие водителя, радар и прицел |
+| **ESP лута** | Поиск **78 моделей** сейфов, упаковок наркотиков и денег среди загруженных объектов |
+| **Мир и карта** | Время, погода, NPC, телохранители, свободная камера, телепорты и сохранённые места |
+| **Быстрый доступ** | Поиск на русском и английском, **32 избранные команды**, сохранённые наборы читов |
 
-The SDK describes the optional `getPadState` export; the trainer resolves it dynamically and falls back to XInput when absent. A differently named runner does not need a different trainer DLL if the game build, Windows ABI and hook match. A launcher that cannot load ViceHook needs an adapter; copying the file alone will not add that capability.
+Проект основан на **[Kerosene](https://github.com/ACDevkit/Kerosene)** и использует **[ViceHook](https://github.com/ACDevkit/vicehook)**. Указание авторов и лицензии сохранены.
 
-## Install
+## Быстрый старт
 
-1. Close the game. Extract the release ZIP.
-2. Find the **actual mods directory used by your runner**. Do not copy into the game archive directory.
-3. Run:
+1. **Закрой игру** и [скачай ZIP из релиза](https://github.com/wqwda44/WorkshopVI-Trainer/releases/tag/v0.9.0-preview). Нужен файл `WorkshopVI-Trainer-0.9.0-preview-windows-x64.zip`, а не `Source code`.
+2. Полностью **распакуй архив** в отдельную папку.
+3. Найди папку **`mods` именно своего раннера**. Папка с игровыми архивами для установки трейнера не подходит.
+4. Открой PowerShell в распакованной папке и выполни команду ниже, заменив путь своим:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -ModsDirectory 'D:\MyRunner\mods' -InstallViceHook
    ```
 
-   Existing ViceHook installations are kept by default. To deliberately replace a different hook after checking compatibility, add `-ReplaceViceHook`. The installer backs up replaced binaries and preserves existing settings, favorites, routes and catalogues.
-4. Start your runner normally. Open **F3** or **RB + d-pad left**.
+5. Запусти игру обычным способом, загрузи сюжетный режим и нажми **F3** или **RB + крестовина влево**.
 
-The portable plugin is `WorkshopTrainer.asi`, loaded by ViceHook. An existing `WorkshopTrainer.dll` installation is updated in place; do not install both entry points. Install one trainer copy per mods folder. The ZIP does not configure or install your game or runner.
+<details>
+<summary><strong>Пример для стандартной установки CNF-Larp Community</strong></summary>
 
-Use **Up/Down**, **Enter/A**, **Left/Right**, **Backspace/B**. Open **ESP & Radar → Loot ESP** for safe/drug/cash prop markers. **Settings → Language** selects Russian or English. **Settings → About** includes the WorkshopVI community link; the software never opens Telegram automatically.
+Если раннер установлен в стандартную папку пользователя:
 
-## Build and tests
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -ModsDirectory "$env:LOCALAPPDATA\CNF-Larp-Community\mods" -InstallViceHook
+```
 
-Requirements: Windows x64, Visual Studio 2022 C++ tools, a Windows SDK and CMake 3.21+.
+Для другой установки выбери её фактическую папку `mods`. Установка в одну папку не обновляет остальные раннеры.
+
+</details>
+
+<details>
+<summary><strong>Что сохраняет установщик и как обновляться</strong></summary>
+
+Установщик сохраняет существующие настройки, избранное, маршруты и каталоги. Заменяемые бинарные файлы копируются в `WorkshopTrainer-backups` рядом с папкой `mods`.
+
+Если совместимый ViceHook уже установлен, при обновлении можно опустить `-InstallViceHook`. Другой существующий `ViceHook.dll` не перезаписывается автоматически. Для его осознанной замены с резервной копией предусмотрен `-ReplaceViceHook` вместе с `-InstallViceHook`.
+
+Переносимая версия плагина называется `WorkshopTrainer.asi`. Существующая установка `WorkshopTrainer.dll` обновляется под прежним именем. **Не ставь одновременно `.asi` и `.dll` одного трейнера.**
+
+</details>
+
+## Управление
+
+| Действие | Клавиатура | Геймпад |
+| --- | --- | --- |
+| Открыть меню | **F3** | **RB + ←** |
+| Выбрать пункт | ↑ / ↓ | Крестовина ↑ / ↓ |
+| Открыть / выполнить | Enter | A |
+| Изменить значение | ← / → | Крестовина ← / → |
+| Вернуться назад | Backspace | B |
+| Добавить / убрать из избранного | **Tab** | **X** |
+
+Язык меняется в **Настройки → Язык / Language** и сохраняется сразу. В английском интерфейсе этот путь называется **Settings → Language**.
+
+## Где найти нужную функцию
+
+![Схема навигации: главное меню, ESP и радар, ESP лута, деньги, розыск и пульт машины](docs/images/menu-guide.png)
+
+*На картинке — схема разделов для объяснения навигации, а не скриншот игры.*
+
+| Что нужно | Куда зайти |
+| --- | --- |
+| Найти команду по названию | **Главное меню → Поиск команд** |
+| Часто используемые команды | **Главное меню → Избранное** |
+| Видеть людей и транспорт | **ESP и радар → быстрые режимы ESP** |
+| Искать сейфы, наркотики и модели денег | **ESP и радар → ESP лута** |
+| Здоровье, неуязвимость, движение | **Персонаж → Способности и движение** |
+| Снять или проверить розыск | **Персонаж → Розыск и полиция** |
+| Проверить наличные или пополнить BuckMe | **Персонаж → Деньги** |
+| Выбрать машину для дистанционного управления | **Транспорт → Пульт машины** |
+| Остановить / починить машины вокруг | **Транспорт → Пульт машины → Действия с машинами рядом** |
+| Найти новости проекта | **Настройки → О трейнере → Сообщество WorkshopVI** |
+
+Поиск понимает русские и английские названия независимо от выбранного языка. Выбор результата **открывает раздел и выделяет команду**. Показываются первые 80 совпадений; уточняй запрос, если их слишком много.
+
+Избранное сохраняет до 32 команд и ссылок на каталоги. Отдельные модели из динамических списков пока закрепить нельзя.
+
+## ESP лута: сейфы, наркотики и деньги
+
+![Категории ESP лута: 8 моделей сейфов, 35 упаковок и контейнеров наркотиков, 35 моделей денег](docs/images/loot-guide.png)
+
+Включи **ESP и радар → ESP лута → Показывать объекты лута**, затем выбери категории:
+
+- **Сейфы** — 8 моделей сейфов для ограблений.
+- **Упаковки наркотиков** — 35 моделей пакетов, тюков, упаковок и некоторых контейнеров.
+- **Модели денег** — 35 моделей пачек, свёртков, сумок и других денежных объектов.
+
+Дальность поиска настраивается от **10 до 150 м**. Есть показ точных названий моделей и команда пересканирования. Первые результаты появляются постепенно. Одновременно отображается до **64 отметок**.
+
+**Как понимать отметку:** она означает, что рядом найдена подходящая модель объекта. Она не подтверждает, что сейф полон, предмет можно подобрать или за него дадут награду. Декоративные и пустые объекты тоже могут совпасть. Поиск видит только загруженную область и ближайший объект каждой модели.
+
+## Розыск: что показывает меню
+
+В этой версии игры уровень розыска, полицейские происшествия, свидетели и стадии поиска не сводятся к одному значению. Поэтому в меню разделены:
+
+| Пункт | Значение |
+| --- | --- |
+| **Текущий уровень розыска** | Реальный уровень, который игра возвращает для персонажа |
+| **Уровень розыска** | Выбранное значение для запроса через «Установить уровень» |
+| **Очки розыска** | Отдельный показатель полицейской системы |
+| **Активные свидетели** | Сообщает ли игра об активных свидетелях |
+| **Без розыска** | Подавляет обычный уровень розыска, пока режим включён |
+
+При запросе уровня режим «Без розыска» отключается, чтобы команды не конфликтовали. Сброс уровня не означает удаления всей истории опознания или всех сюжетных происшествий: игровые скрипты могут снова изменить состояние.
+
+## Почему наличные могут не добавляться
+
+При **$0** игра может удалить запись кошелька из инвентаря. Текущая версия умеет менять существующий кошелёк, но **не восстанавливает отсутствующий**.
+
+Открой **Персонаж → Деньги → Проверить кошелёк** и посмотри статус. Если запись отсутствует, сначала получи наличные обычным игровым способом. После этого доступна команда **«Заполнить кошелёк до $20 000»**. Лимит карманных денег — **$20 000**; BuckMe — отдельный банковский баланс. Игровой счётчик наличных может обновиться только после реальной покупки или посещения магазина.
+
+## Совместимость и проверка
+
+**Версия раннера и версия игры — разные вещи.** Поддерживаемая игра: Xbox Series **1.0.2.1**, PE timestamp `1794606036`.
+
+| Среда | Что проверено |
+| --- | --- |
+| **Windows CNF-Larp Community** | Предыдущие версии использовались локально; изменения 0.9 ещё требуют проверки в игре |
+| **Другие Windows CNF/Larp** | Предусмотрена переносимая установка; работа в конкретном раннере не подтверждена |
+| **Windows Darner / FoxHound / ReVIctory / VIctory** | Возможные среды при совместимом ViceHook; тестов в этих раннерах для релиза нет |
+| **Linux / macOS** | Нативная версия этого плагина не предоставляется |
+| **Другие сборки игры** | Неизвестные сборки блокируются до запуска игровых функций |
+
+Чистая локальная сборка Release и **9/9 автоматических тестов** прошли. Они проверяют логику через тестовые адаптеры и не заменяют запуск игры. Успешный прогон GitHub CI пока не получен.
+
+Подробнее: [частые вопросы](docs/FAQ.ru.md), [подробно о совместимости](docs/COMPATIBILITY.ru.md), [английская инструкция](docs/README.en.md).
+
+## Сборка из исходников
+
+Нужны Windows x64, Visual Studio 2022 с инструментами C++, Windows SDK и CMake 3.21+.
+
+Команды ниже выполняются в копии **исходного репозитория**, а не в распакованном архиве с готовым плагином.
 
 ```powershell
 cmake -S . -B build -A x64
@@ -61,12 +177,20 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The import library is generated from `sdk/vicehook/ViceHook.def`; no game executable or external SDK download is required to build the plugin. Supply `-DVICEHOOK_LIBRARY=...` to use your own import library. The runtime hook is separate; its pinned provenance is documented in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Библиотека импорта ViceHook создаётся из `sdk/vicehook/ViceHook.def`. Игровые файлы для компиляции плагина не нужны. При необходимости можно передать свою библиотеку через `-DVICEHOOK_LIBRARY=...`. Для запуска отдельно требуется совместимый ViceHook.
 
-Automated tests cover command navigation, remote/area lifecycle, loot scan budgets and filtering, wallet amount planning, translations, catalogues, preset persistence and performance calculations. They use game/native adapters and **do not substitute for testing the game**. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+## WorkshopVI — новости, отзывы и поддержка
 
-## Assets and attribution
+**[Присоединиться к WorkshopVI в Telegram →](https://t.me/WorkshopVI)**
 
-Trainer modifications are MIT licensed. Preserve the Kerosene and third-party notices. Public releases contain no game archives, saves, keys or extracted game preview PNGs. Preview rendering source is included for local use; missing pictures are handled by the menu. Catalogue and NativeDB attribution is retained in the notices. This is an independent project with no endorsement from Rockstar, Take-Two or AmericasLauncher.
+Сообщая об ошибке, укажи версию трейнера, название и версию раннера, версию игры, действия для повторения и текст сообщения. Если прикладываешь `ViceHook.log`, убери личные пути и другие личные данные.
 
-Community: **https://t.me/WorkshopVI**. Report the runner version, game build, trainer version and relevant ViceHook log lines when describing a bug; remove personal paths before posting logs.
+Предложение добавить мод в AmericasLauncher: **[обсуждение #450](https://github.com/isaac-btw/AmericasLauncher/discussions/450)**. Оно отправлено на рассмотрение; подтверждённой интеграции пока нет.
+
+## Лицензия и материалы
+
+Изменения трейнера опубликованы под **[MIT](LICENSE)**. Авторы исходного Kerosene и сторонние компоненты указаны в [уведомлениях](THIRD-PARTY-NOTICES.md) и папке [licenses](licenses).
+
+Обложка и схемы в README — оригинальные иллюстрации документации. Они не являются скриншотами игры; [исходник генератора](tools/render_readme_art.py) включён. Публичный пакет не содержит игровых архивов, сохранений, ключей или извлечённых игровых картинок превью. Если локально установлены превью моделей, они сохраняются при обновлении; без них меню обрабатывает отсутствие картинки.
+
+WorkshopVI — независимый проект, не связанный с Rockstar Games, Take-Two или командой AmericasLauncher.
