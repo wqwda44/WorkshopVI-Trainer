@@ -349,8 +349,7 @@ int buildMenu() {
                 l.fx = here.x; l.fy = here.y; l.fz = here.z;
                 saveFixes();
                 calibrate();
-                util::notify("%s fixed (%.0f m from the map position). %d checked place%s now calibrate the rest.", l.name.c_str(), off,
-                             g_calPoints, g_calPoints == 1 ? "" : "s");
+                util::notify("%s fixed (%.0f m from the map position). Checked places calibrating the rest: %d.", l.name.c_str(), off, g_calPoints);
             })
             .val([] { return g_last >= 0 ? g_locs[size_t(g_last)].name : std::string(); })
             .action("Clear Fix for Last Location", "Back to its map position.", [] {

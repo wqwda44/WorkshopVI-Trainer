@@ -12,7 +12,7 @@
 
 The existing ViceHook implementation searches mapped images for the game's own debug record or `victory-image-*`, `darner-image-*` and `larp-image-*` prefixes. This enables candidate compatibility with multiple Windows runners. It does not prove that every runner version supports its module loader, input blocking, fibers or overlay.
 
-Version 1.0.0 was checked in game on CNF-Larp Community: the menu and theme, the main sections, the worldsmith ports, garage and tuning, DualSense and purchases. Not checked in game yet: Make Active Car, Call as Active Car, Apply Body, the game modes and the sixth batch. The current local installation has exercised earlier Workshop versions on CNF-Larp Community. The 0.9 loot ESP and wanted corrections are build/test verified, not live-game verified. No Darner, FoxHound or ReVIctory runtime test was performed for this release. Native Linux/macOS support requires a different hook and platform backend.
+Version 1.0.1 was checked in game on CNF-Larp Community: every section, including the worldsmith ports, the garage and active car, the body editor, the game modes, DualSense and purchases. The current local installation has exercised earlier Workshop versions on CNF-Larp Community. The 0.9 loot ESP and wanted corrections are build/test verified, not live-game verified. No Darner, FoxHound or ReVIctory runtime test was performed for this release. Native Linux/macOS support requires a different hook and platform backend.
 
 The game 1.0.2.1 native handlers were inspected for two corrections:
 
@@ -29,7 +29,7 @@ The user must supply the game and runner separately. The plugin does not fetch g
 
 ## Validation status
 
-The clean local public-source build and 15/15 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
+The clean local public-source build and 16/16 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
 
 ## Controller update 0.9.1
 

@@ -285,10 +285,9 @@ void applyList(const std::string& list, std::string what) {
             WAIT(0);
         }
         const Look look = finishLook(false, wentOn, cameOff);
-        if (look == Look::NotHere) util::notify("%s: %s saved in the wardrobe (%d item%s), worn the next time %s appears", whoName(), what.c_str(), n,
-                                                n == 1 ? "" : "s", whoName());
+        if (look == Look::NotHere) util::notify("%s: %s saved in the wardrobe (items: %d), worn the next time %s appears", whoName(), what.c_str(), n, whoName());
         else if (look == Look::Failed) util::notify("%s: %s saved in the wardrobe (%d), but it couldn't be shown: %s", whoName(), what.c_str(), n, g_lookWhy.c_str());
-        else util::notify("%s: %s (%d item%s changed)", whoName(), what.c_str(), n, n == 1 ? "" : "s");
+        else util::notify("%s: %s (items changed: %d)", whoName(), what.c_str(), n);
         ui::refresh();
     });
 }
@@ -586,9 +585,9 @@ void setPiece(uint32_t id, std::string name, bool on) {
         const Look look = finishLook(false, wentOn, cameOff);
         const Owned* n = owned(id);
         const bool now = n && n->worn;
-        if (look == Look::Failed) util::notify("%s: %s %s the wardrobe, but it couldn't be shown: %s", whoName(), name.c_str(), now ? "is on in" : "is off in", g_lookWhy.c_str());
-        else if (look == Look::Saved) util::notify("%s: %s %s the wardrobe (Stay Undressed is on)", whoName(), name.c_str(), now ? "is on in" : "is off in");
-        else if (look == Look::NotHere) util::notify("%s: %s %s the wardrobe; worn the next time %s appears", whoName(), name.c_str(), now ? "is on in" : "is off in", whoName());
+        if (look == Look::Failed) util::notify(now ? "%s: %s is on in the wardrobe, but it couldn't be shown: %s" : "%s: %s is off in the wardrobe, but it couldn't be shown: %s", whoName(), name.c_str(), g_lookWhy.c_str());
+        else if (look == Look::Saved) util::notify(now ? "%s: %s is on in the wardrobe (Stay Undressed is on)" : "%s: %s is off in the wardrobe (Stay Undressed is on)", whoName(), name.c_str());
+        else if (look == Look::NotHere) util::notify(now ? "%s: %s is on in the wardrobe; worn the next time %s appears" : "%s: %s is off in the wardrobe; worn the next time %s appears", whoName(), name.c_str(), whoName());
         else if (on) {
             util::notify("%s: %s", whoName(), name.c_str());
             if (!now) util::log("wardrobe: %s shows, but the game didn't mark it worn in the wardrobe", name.c_str());
@@ -628,9 +627,9 @@ void takeAll() {
             util::notify(r.leftOn.empty() ? "%s isn't wearing anything that comes off" : "%s has no body under its clothes: only accessories come off, and it wears none",
                          who.c_str());
         else if (!back)
-            util::notify("%s: %d piece%s off%s", who.c_str(), off, off == 1 ? "" : "s", r.base || r.bodyAssumed ? "" : " (accessories only: this model has no body under its clothes)");
+            util::notify(r.base || r.bodyAssumed ? "%s: pieces off: %d" : "%s: pieces off: %d (accessories only: this model has no body under its clothes)", who.c_str(), off);
         else
-            util::notify("%s: %d piece%s off, %d put back by the game (%s)", who.c_str(), off, off == 1 ? "" : "s", back, metaped::list(r.returned).c_str());
+            util::notify("%s: pieces off: %d, put back by the game: %d (%s)", who.c_str(), off, back, metaped::list(r.returned).c_str());
         ui::refresh();
     });
 }

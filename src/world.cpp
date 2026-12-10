@@ -1,5 +1,6 @@
 // Kerosene - World controls, Time & Weather, Mission.
 #include "kerosene.h"
+#include "workshop_language.hpp"
 
 namespace world {
 namespace {
@@ -181,7 +182,7 @@ Cleared clearArea(float r, int what, int hops, bool log = false) {
 
 void clearNow() {
     const Cleared c = clearArea(kClearR[g_clearR], g_clearWhat, hopsFor(kClearR[g_clearR]), true);
-    std::string kept = c.kept ? util::fmt(", kept %d (yours or story mission)", c.kept) : std::string();
+    std::string kept = c.kept ? util::fmt(workshop::russian(", kept %d (yours or story mission)").c_str(), c.kept) : std::string();
     if (g_clearWhat == 1) util::notify("Cleared %s: %d peds%s", kClearNames[g_clearR], c.peds, kept.c_str());
     else if (g_clearWhat == 2) util::notify("Cleared %s: %d vehicles%s", kClearNames[g_clearR], c.vehs, kept.c_str());
     else util::notify("Cleared %s: %d peds, %d vehicles%s", kClearNames[g_clearR], c.peds, c.vehs, kept.c_str());

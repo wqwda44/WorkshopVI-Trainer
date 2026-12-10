@@ -17,12 +17,10 @@
 </p>
 
 > [!NOTE]
-> **1.0.0** — the first stable release. Game **1.0.2.1**, Windows x64. Release build and **15/15 tests** pass; the main
-> sections were checked in game. The menu is fully in Russian and English and your preferences are kept between
-> sessions. Only *Make Active Car*, *Call as Active Car* and *Apply Body* still carry **EXP**: turn on
-> **Settings → Experimental Options** and back up your save before trying them.
-
-> **New-feature validation:** Fun Weapons, game modes and the sixth batch of effects were added in 1.0.0 and have not yet been checked in game. Absence of an EXP badge does not prove gameplay validation. See CHANGELOG.md.
+> **1.0.1** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
+> checked in game. The menu is fully in Russian and English and your preferences and presets are kept between
+> sessions. Back up your save before using My Garage, the active car or the body editor: they change records in it.
+> The easiest install is `WorkshopVI-Setup.exe` in the archive.
 
 ## What's inside
 
@@ -49,6 +47,18 @@ Every section is reached from one place. **Search Commands** finds anything by n
 **Settings → Appearance**.
 
 ## Quick start
+
+**Easiest:** close the game, extract the archive and run **`WorkshopVI-Setup.exe`**. It finds your runner's `mods` folder (CNF-Larp, Larp, Darner, VIctory, ReVIctory), backs up what it replaces and installs the trainer; pick the folder yourself if your runner lives somewhere else.
+
+> [!TIP]
+> **"Windows protected your PC"?** That's SmartScreen reacting to any new program without a paid code-signing
+> certificate, not a detected virus. Click **More info → Run anyway**. The installer's source is open
+> (`tools/setup/setup.cpp`), and you can check the archive against the release's SHA256SUMS:
+> `Get-FileHash WorkshopVI-Trainer-*.zip` must match.
+
+The installer also has **Uninstall**: the plugin goes to a backup, ViceHook and your settings only if you choose so.
+
+By hand, with PowerShell:
 
 1. **Close the game** and [download the release ZIP](https://github.com/wqwda44/WorkshopVI-Trainer/releases)
    (`WorkshopVI-Trainer-<version>-windows-x64.zip`, not *Source code*).

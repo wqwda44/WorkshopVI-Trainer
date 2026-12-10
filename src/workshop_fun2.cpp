@@ -127,7 +127,12 @@ void gunsTick(double now) {
     const Entity e = game::aimedEntity();
     if (!e.valid() || !game::exists(e) || e == game::me()) return;
     g_nextGun = now + 0.3;
-    if (g_freezeGun) {
+    // Holding fire on one target used to freeze and unfreeze it every 0.3 s; it now changes once per 1.5 s.
+    static Entity lastToggled{};
+    static double lastToggleAt = 0;
+    if (g_freezeGun && !(e == lastToggled && now - lastToggleAt < 1.5)) {
+        lastToggled = e;
+        lastToggleAt = now;
         const bool frozen = std::find(g_frozen.begin(), g_frozen.end(), e) != g_frozen.end();
         ENTITY::FREEZE_ENTITY_POSITION(e, frozen ? FALSE : TRUE);
         if (frozen) g_frozen.erase(std::remove(g_frozen.begin(), g_frozen.end(), e), g_frozen.end());
@@ -135,7 +140,9 @@ void gunsTick(double now) {
     }
     if (g_levGun) {
         if (game::isPed(e)) PED::SET_PED_CAN_RAGDOLL(e, TRUE);
-        g_floating.push_back({e, now + 6.0});
+        auto it = std::find_if(g_floating.begin(), g_floating.end(), [&](const Floating& f) { return f.e == e; });
+        if (it != g_floating.end()) it->until = now + 6.0;  // shot again: floats longer, not twice
+        else g_floating.push_back({e, now + 6.0});
     }
 }
 void unfreezeAll() {

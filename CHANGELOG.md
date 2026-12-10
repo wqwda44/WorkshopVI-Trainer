@@ -1,5 +1,32 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.0.1 (2026-12-11)
+
+- Everything new in 1.0.0 is now checked in game: EXP is off Make Active Car, Call as Active Car and Apply Body, and
+  the game modes and the sixth batch are confirmed.
+- **WorkshopVI-Setup.exe**: a one-click installer in the archive. It finds the runners' mods folders (CNF-Larp, Larp,
+  Darner, VIctory, ReVIctory), lets you pick another, refuses while the game runs, and installs through Install.ps1
+  (backups included), offering to replace a different ViceHook.dll only after asking.
+- The last 13 notifications with English plural endings reworded, so the whole menu reads in Russian; a translation
+  check runs with the tests (CTest `workshop-translations`): an untranslated menu text or notification, or a
+  translation that changes a printf conversion, fails the build's tests.
+- GitHub: CI builds and tests on every push and pull request, and every published release is checked so its
+  SHA256SUMS matches the uploaded ZIP; issue forms for bugs and ideas, CONTRIBUTING (code, translations, credit).
+- docs/FEATURES.md brought up to date.
+- **Setup can uninstall and update:** an Uninstall button (the plugin goes to WorkshopTrainer-backups, not the
+  bin; it asks before removing ViceHook.dll and the trainer's settings), and when the same version is already
+  installed it asks before reinstalling. README and FAQ explain the SmartScreen warning ("Windows protected your PC")
+  and how to uninstall.
+- **Fixes from a code review:** a reset in the middle of a Super Jump no longer leaves you unable to ragdoll; the
+  Interior Light is switched off on the vehicle you leave and on reset; Speed Bomb always arms at least 10 km/h over
+  its minimum speed (with Arming Speed at or below Minimum Speed it went off a second after arming); the area actions
+  in Chaos & Fun say what they did in Russian; Vehicle Gun cars leave pointing where they fly; Stunt Tracker learns
+  the units of the car's rotation from the car itself, so flips are counted right; holding fire with Freeze Gun no
+  longer freezes and unfreezes the target every 0.3 s, and shooting a floating target again keeps it up longer;
+  garage, armour vest and spawn errors are shown in Russian.
+- `workshop_extras.cpp` (1440 lines) split into one file per section: player, vehicle, weapons, chaos, challenges,
+  with what they share in `workshop_extras_internal.hpp`. Each section keeps its own settings.
+
 ## Workshop Trainer 1.0.0 (2026-12-10)
 
 The first stable release: everything below since 0.10.1, plus a polish pass.

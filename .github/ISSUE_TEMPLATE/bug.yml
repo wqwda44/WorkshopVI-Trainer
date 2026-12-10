@@ -1,0 +1,51 @@
+name: Ошибка / Bug
+description: Что-то не работает или работает не так / Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо! Чем точнее отчёт, тем быстрее исправим. / Thanks — the more precise, the faster the fix.
+        Перед отправкой уберите из логов личные пути. / Remove personal paths from logs before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Версия трейнера / Trainer version
+      description: Настройки → О трейнере / Settings → About
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: runner
+    attributes:
+      label: Раннер / Runner
+      options: [CNF-Larp Community, Larp, Darner, VIctory, ReVIctory, Другой / Other]
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Версия игры / Game build
+      placeholder: 1.0.2.1
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Пункт меню / Menu item
+      description: Путь в меню, например «Транспорт → Мой гараж → Сделать активной» / Path in the menu
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Что делали и что произошло / Steps and what happened
+      description: Шаги, ожидаемый и фактический результат, текст уведомления / Steps, expected vs actual, the notification text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: ViceHook.log
+      description: Строки из mods\ViceHook.log вокруг ошибки (без личных путей) / The lines around the problem (no personal paths)
+      render: text

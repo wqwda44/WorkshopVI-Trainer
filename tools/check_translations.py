@@ -6,6 +6,8 @@ checks them against src/workshop_strings.inc and src/workshop_language.hpp.
 
     python tools/check_translations.py           # summary and the missing texts
     python tools/check_translations.py --inc     # the missing texts as ready-to-fill .inc lines
+    python tools/check_translations.py --strict  # exit 1 on anything missing or a broken format (CTest)
+    python tools/check_translations.py --formats # only the printf check
 """
 import re
 import sys
@@ -119,6 +121,15 @@ def main():
         sys.exit(1 if bad else 0)
     have = known()
     missing = {s: f for s, f in texts().items() if s not in have}
+    if "--strict" in sys.argv:  # CTest: fail on any untranslated text or broken format
+        text = (SRC / "workshop_strings.inc").read_text(encoding="utf-8") + (SRC / "workshop_language.hpp").read_text(encoding="utf-8")
+        bad = format_mismatches(text)
+        for s, f in sorted(missing.items()):
+            print(f"untranslated ({f}): {s}")
+        for a, b in bad:
+            print(f"format mismatch: {a} | {b}")
+        print(f"translations: {len(missing)} missing, {len(bad)} format mismatches")
+        sys.exit(1 if missing or bad else 0)
     if "--inc" in sys.argv:
         for s in sorted(missing):
             print('{"%s", ""},' % s)

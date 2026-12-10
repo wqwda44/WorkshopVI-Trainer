@@ -10,19 +10,25 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Configure
         run: cmake -S . -B build -A x64
       - name: Build
         run: cmake --build build --config Release
-      - name: Test
+      - name: Test (includes the translation check)
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Stage plugin
+      - name: Stage plugin and installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path build/package/mods/WorkshopTrainer -Force
           Copy-Item build/Release/WorkshopTrainer.dll build/package/mods/WorkshopTrainer.asi
-          Copy-Item data/* build/package/mods/WorkshopTrainer -Recurse
-          Copy-Item README.md,THIRD-PARTY-NOTICES.md,NOTICE.md,LICENSE,Install.ps1 build/package
+          Copy-Item build/Release/WorkshopVI-Setup.exe build/package/WorkshopVI-Setup.exe
+          foreach ($f in 'locations.txt','peds.txt','scenarios.txt','vehicles.txt','weapons.txt','themes') {
+            Copy-Item "data/$f" build/package/mods/WorkshopTrainer -Recurse
+          }
+          Copy-Item README.md,CHANGELOG.md,THIRD-PARTY-NOTICES.md,NOTICE.md,LICENSE,Install.ps1 build/package
           Copy-Item licenses build/package/licenses -Recurse
           Copy-Item docs build/package/docs -Recurse
           Copy-Item patches build/package/patches -Recurse

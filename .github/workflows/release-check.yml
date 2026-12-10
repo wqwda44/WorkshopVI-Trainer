@@ -1,0 +1,28 @@
+name: Release checksum check
+# Every published release: the ZIP must match its SHA256SUMS file, so nobody downloads a build whose checksum fails.
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check (e.g. v1.0.1)
+        required: true
+permissions:
+  contents: read
+jobs:
+  checksums:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --pattern '*SHA256SUMS*' --dir assets
+      - name: Compare
+        working-directory: assets
+        run: |
+          ls -l
+          sums=$(ls *SHA256SUMS* | head -n 1)
+          if [ -z "$sums" ]; then echo "::error::No SHA256SUMS file in the release"; exit 1; fi
+          sha256sum --check --strict "$sums"

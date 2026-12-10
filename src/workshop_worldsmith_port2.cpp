@@ -230,7 +230,7 @@ void armourJob() {
         std::string why;
         if (!vspawn::task(kOutfitTask, kRequestOutfit, {p.a, p.b, vest, joaat("base"), 0}, &o, &why)) {
             util::log("wsport2: armour vest: %s", why.c_str());
-            return util::notify("Couldn't put the vest on: %s", why.c_str());
+            return util::notify("Couldn't put the vest on: %s", workshop::russian(why).c_str());
         }
         raw(kApplyItem, {p.a, p.b, o.a, o.b, 1});
         raw(kReleaseOutfit, {o.a, o.b});

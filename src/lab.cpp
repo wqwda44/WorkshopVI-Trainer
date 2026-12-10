@@ -926,7 +926,7 @@ void run(const std::vector<std::string>& lines) {
                 saved = game::coords(sp);
                 Vector3 t = game::offset(game::me(), 0.8f, 2.2f, 0);
                 ENTITY::SET_ENTITY_COORDS_NO_OFFSET(sp, t, FALSE, FALSE, FALSE, -1.0f);
-                ENTITY::SET_ENTITY_HEADING(sp, game::heading(game::me()) + 180.0f);
+                ENTITY::SET_ENTITY_HEADING(sp, game::heading(game::me()) + 3.14159265f);  // headings are radians
                 ENTITY::SET_ENTITY_VISIBLE(sp, TRUE);
                 ENTITY::FREEZE_ENTITY_POSITION(sp, TRUE);
                 util::log("lab: story spawned %llX:%llX exists %d visible %d", (unsigned long long)sp.a, (unsigned long long)sp.b, game::exists(sp) ? 1 : 0,

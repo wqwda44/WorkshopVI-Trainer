@@ -183,6 +183,18 @@ float g_lastRoll = 0, g_lastPitch = 0, g_spin = 0, g_peak = 0;
 std::string g_stuntText;
 float g_bestDist = 0;
 
+// Units of GET_ENTITY_ROTATION on this build, learnt from what it returns: an angle over 6.5 can only be degrees.
+// Not game::rotIsDegrees(), which is learnt from the camera and may differ. Until a big angle is seen, radians;
+// a car's heading leaves ±6.5 within moments of driving, and a flip in degrees always does.
+bool g_entityDegrees = false;
+float rotPeriod(const Vector3& rot) {
+    if (!g_entityDegrees && (std::fabs(rot.x) > 6.5f || std::fabs(rot.y) > 6.5f || std::fabs(rot.z) > 6.5f)) {
+        g_entityDegrees = true;
+        util::log("modes: entity rotation is in degrees");
+    }
+    return g_entityDegrees ? 360.f : 6.2831853f;
+}
+
 float wrapDelta(float d, float period) {
     while (d > period * 0.5f) d -= period;
     while (d < -period * 0.5f) d += period;
@@ -194,7 +206,7 @@ void stuntTick(double now) {
     if (!v.valid()) { g_inAir = false; return; }
     const bool air = ENTITY::IS_ENTITY_IN_AIR(v) != FALSE;
     const Vector3 rot = ENTITY::GET_ENTITY_ROTATION(v, 2), pos = game::coords(v);
-    const float period = game::rotIsDegrees() ? 360.f : 6.2831853f;
+    const float period = rotPeriod(rot);
     if (air && !g_inAir) {
         g_inAir = true;
         g_airStart = now;

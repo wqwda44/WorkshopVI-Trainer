@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(WorkshopTrainer VERSION 1.0.0 LANGUAGES CXX)
+project(WorkshopTrainer VERSION 1.0.1 LANGUAGES CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Workshop Trainer requires the MSVC x64 toolchain.")
@@ -30,8 +30,20 @@ target_link_libraries(WorkshopTrainer PRIVATE "${VICEHOOK_LIBRARY}" user32 gdi32
 target_link_options(WorkshopTrainer PRIVATE "/PDBALTPATH:WorkshopTrainer.pdb")
 set_property(TARGET WorkshopTrainer PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# One-click installer for the release archive (runs the bundled Install.ps1).
+add_executable(WorkshopVI-Setup WIN32 tools/setup/setup.cpp tools/setup/setup.rc)
+target_compile_features(WorkshopVI-Setup PRIVATE cxx_std_17)
+target_compile_definitions(WorkshopVI-Setup PRIVATE UNICODE _UNICODE)
+target_compile_options(WorkshopVI-Setup PRIVATE /W4 /utf-8)
+target_link_libraries(WorkshopVI-Setup PRIVATE comctl32 ole32 shell32)
+set_property(TARGET WorkshopVI-Setup PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 include(CTest)
 if(BUILD_TESTING)
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME workshop-translations COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py" --strict)
+  endif()
   add_executable(workshop-drive-test tests/workshop_drive_test.cpp)
   target_include_directories(workshop-drive-test PRIVATE src)
   target_compile_features(workshop-drive-test PRIVATE cxx_std_17)

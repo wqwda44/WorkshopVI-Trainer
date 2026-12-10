@@ -1,0 +1,21 @@
+name: Идея / Idea
+description: Предложить улучшение или функцию / Suggest an improvement or a feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что хочется / What you'd like
+      description: Что должно происходить в игре и где это искать в меню / What should happen in game and where in the menu
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем / Why
+      description: Как вы будете этим пользоваться / How you'd use it
+  - type: textarea
+    id: reference
+    attributes:
+      label: Похожее где-то ещё / Seen elsewhere
+      description: Если такое есть в другом трейнере, укажите какой (код чужих проектов переносим только по их лицензии и с указанием авторства) / If another trainer has it, which one (we only port others' code under its licence, with credit)

@@ -257,7 +257,7 @@ int buildMenu() {
         Shape sh;
         sh.kind = uint32_t(g_kind); sh.weight = uint32_t(g_weight); sh.muscle = uint32_t(g_muscle);
         jobs::post("Changing the body", [sh] { applyJob(sh); });
-    }).exp();
+    });
     m.action("Restore Original Body", "Puts back the body the lead had before the first change this session.", [] {
         const Lead* l = lead();
         if (!l || !g_haveOrig[leadIndex(l)]) return util::notify("Nothing to restore");

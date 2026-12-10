@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: WorkshopVI в Telegram / on Telegram
+    url: https://t.me/WorkshopVI
+    about: Новости, вопросы и помощь с установкой / News, questions and install help
+  - name: Частые вопросы / FAQ
+    url: https://github.com/wqwda44/WorkshopVI-Trainer/blob/main/docs/FAQ.ru.md
+    about: Ответы на частые вопросы перед тем, как писать / Common answers before you ask

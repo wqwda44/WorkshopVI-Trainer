@@ -488,7 +488,7 @@ void deleteAllSpawned() {
         if (game::deleteEntity(v)) ++n;
     }
     prune();
-    util::notify(n ? "Deleted %d spawned vehicle%s" : "Nothing to delete", n, n == 1 ? "" : "s");
+    util::notify(n ? "Spawned vehicles deleted: %d" : "Nothing to delete", n);
 }
 
 // Puts the model of the vehicle you're in, with its exact key and version, in vehicles_captured.txt under "Captured".

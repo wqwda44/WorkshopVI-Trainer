@@ -269,7 +269,7 @@ void copyJob(uint64_t src) {
     int spot = 0;
     if (!freeSpot(all, &g, &spot)) return util::notify("No free garage spot");
     const uint32_t slot = slotFor(spot);
-    if (!createItem(g.item, slot, car->hash, &why)) return util::notify("Couldn't copy the car: %s", why.c_str());
+    if (!createItem(g.item, slot, car->hash, &why)) return util::notify("Couldn't copy the car: %s", workshop::russian(why).c_str());
     const uint64_t root = waitNew(g.item, slot, all);
     if (!root) return util::notify("The copied car didn't appear in the garage");
     WAIT(500);
@@ -314,7 +314,7 @@ bool removeTree(uint64_t root, std::string* why) {
 
 void removeJob(uint64_t root) {
     std::string why;
-    if (!removeTree(root, &why)) return util::notify("Stopped removing: %s", why.c_str());
+    if (!removeTree(root, &why)) return util::notify("Stopped removing: %s", workshop::russian(why).c_str());
     util::notify("Removed from the garage");
 }
 
@@ -351,7 +351,7 @@ void makeMineJob() {
     if (!key) return util::notify("The game made no record for this car (50 in use?)");
     std::string why;
     const uint32_t slot = slotFor(spot);
-    if (!createItem(g.item, slot, hash, &why)) return util::notify("Couldn't add the car: %s", why.c_str());
+    if (!createItem(g.item, slot, hash, &why)) return util::notify("Couldn't add the car: %s", workshop::russian(why).c_str());
     const uint64_t root = waitNew(g.item, slot, all);
     if (!root) return util::notify("The car didn't appear in the garage");
     uint8_t block[0x38] = {};
@@ -522,8 +522,8 @@ void makeActiveJob() {
         if (!freeSpot(all, &g, &spot)) return util::notify("No free garage spot for the old active car");
         parent = old->parent;
         slot = old->slot;
-        if (!removeTree(old->ptr, &why)) return util::notify("Couldn't move the old car: %s", why.c_str());
-        if (!rebuildCar(so, g.item, slotFor(spot), 0x30, g.property, 0, &why)) return util::notify("Couldn't park the old car: %s", why.c_str());
+        if (!removeTree(old->ptr, &why)) return util::notify("Couldn't move the old car: %s", workshop::russian(why).c_str());
+        if (!rebuildCar(so, g.item, slotFor(spot), 0x30, g.property, 0, &why)) return util::notify("Couldn't park the old car: %s", workshop::russian(why).c_str());
         parked = true;
     } else {
         slot = storageSlot(all, storage->ptr, owner);
@@ -542,7 +542,7 @@ void makeActiveJob() {
     memcpy(sn.block + 0x2C, &kStockPreset, 4);
     sn.block[0x30] = 1;
     const uint64_t item = rebuildCar(sn, parent, slot, 0x30, 0, 1, &why);
-    if (!item) return util::notify("Couldn't make it your active car: %s", why.c_str());
+    if (!item) return util::notify("Couldn't make it your active car: %s", workshop::russian(why).c_str());
     legitimize(v, item);
     attachMarker(owner, v);
     const int gone = oldSerial ? sendAway(oldSerial, v) : 0;
@@ -574,12 +574,12 @@ void callActiveJob(uint64_t root) {
     const float headingDeg = game::heading(me) * 57.29578f;
     std::string why;
     Vehicle v;
-    if (!vspawn::vehicleFromRecord(key, at, headingDeg, &v, &why)) return util::notify("The game made no car from the record: %s", why.c_str());
+    if (!vspawn::vehicleFromRecord(key, at, headingDeg, &v, &why)) return util::notify("The game made no car from the record: %s", workshop::russian(why).c_str());
     memcpy(sn.block + 0x08, &owner, 4);
     sn.block[0x1D] |= 0x08;
     uint32_t garageProp = 0;
     memcpy(&garageProp, sn.block + 0x20, 4);
-    if (!removeTree(root, &why)) return util::notify("Couldn't take it out of the garage: %s", why.c_str());
+    if (!removeTree(root, &why)) return util::notify("Couldn't take it out of the garage: %s", workshop::russian(why).c_str());
     int gone = 0;
     uint64_t item = 0;
     if (haveOld) {
@@ -588,8 +588,8 @@ void callActiveJob(uint64_t root) {
         so.block[0x1D] &= uint8_t(~0x08);
         uint32_t oldSerial = 0;
         memcpy(&oldSerial, so.block + 0x0C, 4);
-        if (!removeTree(old.ptr, &why)) return util::notify("Couldn't move the old car: %s", why.c_str());
-        if (!rebuildCar(so, carCopy.parent, carCopy.slot, 0x30, garageProp, 0, &why)) return util::notify("Couldn't park the old car: %s", why.c_str());
+        if (!removeTree(old.ptr, &why)) return util::notify("Couldn't move the old car: %s", workshop::russian(why).c_str());
+        if (!rebuildCar(so, carCopy.parent, carCopy.slot, 0x30, garageProp, 0, &why)) return util::notify("Couldn't park the old car: %s", workshop::russian(why).c_str());
         item = rebuildCar(sn, old.parent, old.slot, 0x30, 0, 1, &why);
         if (item) { legitimize(v, item); gone = sendAway(oldSerial, v); }
     } else {
@@ -598,7 +598,7 @@ void callActiveJob(uint64_t root) {
         item = rebuildCar(sn, storagePtr, slot, 0x30, 0, 1, &why);
         if (item) legitimize(v, item);
     }
-    if (!item) return util::notify("Couldn't make it your active car: %s", why.c_str());
+    if (!item) return util::notify("Couldn't make it your active car: %s", workshop::russian(why).c_str());
     attachMarker(owner, v);
     const std::string name = modelName(carCopy.hash);
     util::log("garage: called %s as the active car (record %08X), %d old sent away", name.c_str(), key, gone);
@@ -655,12 +655,12 @@ int buildMenu() {
             const uint64_t c = pickedCar();
             if (!c || !ready()) return;
             jobs::post("Calling your car", [c] { callActiveJob(c); ui::refresh(); });
-        }).exp();
+        });
         m.action("Make Active Car", "The vehicle you're in becomes your active car; the old active car is parked in a free "
                  "garage spot. (worldsmith by worldsmithh)", [] {
             if (!ready()) return;
             jobs::post("Making your active car", [] { makeActiveJob(); ui::refresh(); });
-        }).exp();
+        });
         m.action("Make This Vehicle Mine", "The vehicle you're in becomes one of your owned cars, as it looks, in a free garage "
                  "spot. Its tracker comes off. (worldsmith by worldsmithh)", [] {
             if (!ready()) return;

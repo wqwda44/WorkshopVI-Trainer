@@ -201,7 +201,7 @@ int buildMenu() {
               "A theme file you're editing is re-read as soon as you save it.", persist)
         .action("Reload Themes", "Re-scan WorkshopTrainer\\themes for theme files (also done every time the menu opens).", [] {
             int n = ui::reloadThemes();
-            util::notify("%d custom theme%s found", n, n == 1 ? "" : "s");
+            util::notify("Custom themes found: %d", n);
         })
         .toggle("Show Logo Banner", &s.showLogo, "Use your own WorkshopTrainer\\banner.png or the theme's logo file.", persist)
         .toggle("Snow", &s.snow, "Falling snow in the banner on the Christmas theme (and custom themes with snow=1). Off: the menu is completely still while you aren't moving through it.", persist)
