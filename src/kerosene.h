@@ -216,6 +216,8 @@ void chaosRows(int menu);      // appended to Chaos & Fun
 void rewindRows(int menu);     // appended to Abilities (then Movement & Abilities)
 void tick(double now);
 void reset();
+void captureCheats(workshop::CheatProfile& p);
+void applyCheats(const workshop::CheatProfile& p);
 }  // namespace extras
 // Features ported from worldsmith by worldsmithh (workshop_worldsmith_port.cpp, 0.11.0).
 namespace wsport {
@@ -225,8 +227,11 @@ void weaponRows(int menu);   // Weapons
 void screenRows(int menu);   // ESP & Camera
 void missionRows(int menu);  // World > Mission
 int buildLooks();            // Vehicles > Fuel, Paint & Looks
+void resprayCurrent(uint64_t vs, bool random);  // 0x38 paint, 0x20 finish, on the vehicle you're in
 void tick(double now);
 void reset();
+void captureCheats(workshop::CheatProfile& p);
+void applyCheats(const workshop::CheatProfile& p);
 }  // namespace wsport
 // More features ported from worldsmith by worldsmithh (workshop_worldsmith_port2.cpp, 0.11.0).
 namespace wsport2 {
@@ -240,6 +245,18 @@ void teleportRows(int menu);  // Teleport & Bookmarks
 void tick(double now);
 void reset();
 }  // namespace wsport2
+// Owned cars and garages, ported from worldsmith by worldsmithh (workshop_garage.cpp, 0.11.0).
+namespace garage { int buildMenu(); }
+// Sixth batch (workshop_fun2.cpp, 0.11.0).
+namespace fun2 { void vehicleRows(int menu); void worldRows(int menu); void weaponRows(int menu); void timeRows(int menu); void tick(double now); void reset(); }
+// Game modes (workshop_modes.cpp, 0.11.0): Survival Waves, Treasure Hunt, Stunt Tracker, Kill Cam, Weather Roulette, Fan Club.
+namespace modes { void challengeRows(int menu); void vehicleRows(int menu); void weaponRows(int menu); void worldRows(int menu);
+                  void peopleRows(int menu); void tick(double now); void draw(); void reset(); }
+namespace body { int buildMenu(); }  // Jason and Lucia's body, from worldsmith by worldsmithh (workshop_body.cpp)
+// The rest of worldsmith by worldsmithh's toggles (workshop_worldsmith_port3.cpp, 0.11.0).
+namespace wsport3 { void moveRows(int menu); void weaponRows(int menu); void chaosRows(int menu); void moneyRows(int menu); void tick(double now); void reset();
+                   void captureCheats(workshop::CheatProfile& p); void applyCheats(const workshop::CheatProfile& p); }
+namespace tuning { void rows(int menu); }  // Random Look / Random Full Tune (workshop_tuning.cpp)
 namespace npc       { int buildMenu(); void tick(double now); void drawHud(); void reset(); }
 // Weather (weather.cpp, 0.9.2): forced now and persistent; Keep also stops the game's weather update.
 namespace weather   { void addItems(int menu); void apply(int i); bool applyName(const std::string& name); void logState(const char* tag); void snowLab(float v); void snowLevelLab(float v); void dumpTypes();
@@ -330,7 +347,8 @@ void tick(double now);      // UI fiber, every frame: the watch after a landing
 namespace bodyguards {
 inline bool isBodyguard(const Entity& e) { return isBodyguard(toHandle(e)); }
 }  // namespace bodyguards
-namespace settingsm { int buildMenu(); void load(); void save(); void tick(double now); void flush(); void resetEffects(); }
+namespace settingsm { int buildMenu(); void load(); void save(); void tick(double now); void flush(); void resetEffects();
+                      void keepInt(const char* key, int* v, int lo, int hi); void keepFloat(const char* key, float* v, float lo, float hi); }
 namespace selftest  { void tick(double now); }
 namespace lab       { void tick(double now); }
 namespace anims     { int buildMenu(); }  // scenario animations (animations.cpp)
@@ -417,4 +435,5 @@ bool giveItemRaw(const Ped& p, uint32_t item, uint64_t c3, uint64_t c4, uint64_t
 int slot();
 bool task(uint64_t typeHash, uint64_t nativeId, const std::vector<uint64_t>& cells, Entity* out, std::string* why);  // worker fiber only
 uint64_t typeRecord(uint64_t typeHash);
+bool vehicleFromRecord(uint32_t recordKey, Vector3 pos, float headingDeg, Vehicle* out, std::string* why);  // worker fiber only
 }

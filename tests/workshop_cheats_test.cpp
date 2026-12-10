@@ -21,6 +21,13 @@ int main() {
     if (decodeProfile("1 \"bad\" 0 1 0 0 8 0 1", slot, decoded)) return 6;
     if (decodeProfile(encodeProfile(1, p) + " trailing", slot, decoded)) return 7;
     p.runSpeed = std::numeric_limits<float>::quiet_NaN();
+    {
+        CheatProfile e; e.name = "extra"; e.set(Bulletproof, true); e.set(SuperStrength, true);
+        CheatProfile d;
+        if (!decodeProfile(encodeProfile(2, e), slot, d) || d.extra != e.extra || !d.has(SuperStrength)) return 10;
+        if (!decodeProfile("3 \"old\" 1 1 0 0 0 0 1", slot, d) || d.extra != 0 || slot != 3) return 11;
+        if (decodeProfile("3 \"bad\" 1 1 0 0 0 0 1 4294967295", slot, d)) return 12;
+    }
     if (!encodeProfile(1, p).empty()) return 8;
     return 0;
 }

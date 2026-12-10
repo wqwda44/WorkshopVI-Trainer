@@ -85,8 +85,16 @@ void buildMenus() {
     const int vextras = extras::buildVehicleExtras();
     const int chaosM = extras::buildChaos();
     extras::chaosRows(chaosM);
+    wsport3::chaosRows(chaosM);
     const int challenges = extras::buildChallenges();
-    ui::get(weaponsM).link("Fun Weapons & Airstrikes", extras::buildFunWeapons(), "Silent aim, a gun that fires cars, vehicle rain and airstrikes.");
+    modes::challengeRows(challenges);
+    modes::weaponRows(weaponsM);
+    modes::worldRows(timeM);
+    fun2::timeRows(timeM);
+    fun2::worldRows(chaosM);
+    const int funGuns = extras::buildFunWeapons();
+    fun2::weaponRows(funGuns);
+    ui::get(weaponsM).link("Fun Weapons & Airstrikes", funGuns, "Silent aim, vehicle gun, gravity, freeze and levitation guns, sticky bombs, airstrikes.");
 
     ui::get(playerM).title = "Health, Wanted & Money";
     ui::get(spawner).title = "Vehicle Spawner";
@@ -138,12 +146,16 @@ void buildMenus() {
     wsport::weaponRows(weaponsM);
     const int moves = extractCommands(playerM, "Movement & Abilities", {"Run Speed", "Unlimited Stamina", "Super Jump", "Jump Height",
         "Noclip", "Noclip Speed", "Noclip Transparency", "Invisible", "Freeze Player", "Time Rewind", "Rewind Key", "Rewind Now"});
+    wsport3::moveRows(moves);
+    wsport3::weaponRows(weaponsM);
+    wsport3::moneyRows(money);
     const int firstPerson = extractCommands(playerM, "First Person", {"First Person", "First Person In Vehicles", "First Person View"});
     const int looks = ui::create("Appearance & Model");
     ui::get(looks)
         .link("Wardrobe & Appearance", wardrobeM, "Clothes, hairstyles and accessories for Jason and Lucia.")
         .link("Change Player Model", pedM, "Become any character model of the game, or spawn one.")
-        .link("Animations", animsM, "Scenario animations for you or the people around you.");
+        .link("Animations", animsM, "Scenario animations for you or the people around you.")
+        .link("Body", body::buildMenu(), "Jason or Lucia's weight, muscle and body type.");
     {
         auto rest = std::move(ui::get(playerM).items);  // what's left: Bring Other Protagonist and anything new
         ui::get(playerM).items.clear();
@@ -165,20 +177,24 @@ void buildMenus() {
     const int performance = extractCommands(vopts, "Power & Speed", {"Speedometer", "Engine Power", "Top Speed Boost",
         "Max Performance", "Speed Boost"});
     moveCommands(vextras, performance, {"Speed Limiter"});
-    const int tricks = extractCommands(vextras, "Driving Tricks", {"Nitro", "Nitro Key", "Nitro Power", "Car Jump", "Car Jump Key", "Moon Car"});
+    modes::vehicleRows(vextras);
+    fun2::vehicleRows(vextras);
+    const int tricks = extractCommands(vextras, "Driving Tricks", {"Nitro", "Nitro Key", "Nitro Power", "Car Jump", "Car Jump Key", "Moon Car", "Stunt Tracker", "Fire Trail", "Battering Ram", "Car Magnet", "Ejector Seat", "Instant Getaway"});
     const int autopilot = extractCommands(vextras, "Autopilot", {"Autopilot Speed", "Autopilot Style", "Drive to Waypoint", "Cruise Around", "Stop Autopilot"});
     ui::get(vextras).title = "Doors, Windows & Lights";
     const int looks2 = wsport::buildLooks();
+    tuning::rows(looks2);
     const int variants = extractCommands(vopts, "Factory Variants & Tracker", {"Next Preset", "Previous Preset", "Remove Tracker"});
     const int unsupported = ui::create("Unsupported Customization");
     ui::get(unsupported).items = std::move(ui::get(vopts).items);
     ui::get(vopts).items.clear();
     ui::get(garage)
         .link("Vehicle Spawner", spawner, "Every car, bike, boat and aircraft of the game, by category or by name.")
+        .link("My Garage", garage::buildMenu(), "Your owned cars: bring one, copy, remove, or make the car you're in yours.")
         .link("Repairs & Protection", care, "Repair, tyres, indestructible, stop, flip, auto flip.")
         .link("Power & Speed", performance, "Engine power, top speed, boost, speed limiter, speedometer.")
         .link("Fuel, Paint & Looks", looks2, "Fuel, game nitrous, paint colour and finish, clean or filthy.")
-        .link("Driving Tricks", tricks, "Nitro, car jump and moon car.")
+        .link("Driving Tricks", tricks, "Nitro, car jump, moon car, stunts, fire trail, ram, magnet, ejector seat, getaway.")
         .link("Doors, Windows & Lights", vextras, "Doors, bonnet, boot, windows, headlights, hazards, cabin light.")
         .link("Autopilot", autopilot, "Let the game drive you to your waypoint or around the city.")
         .link("Vehicle Remote", remoteM, "Control another vehicle from a distance, freeze it or hold it in front of you.")
@@ -193,12 +209,13 @@ void buildMenus() {
         .link("Spawn NPC", pedM, "Spawn a character from the model catalogue.")
         .link("Bodyguards", guardsM, "Recruit companions and control how they fight.");
     wsport2::peopleRows(people);
+    modes::peopleRows(people);
     ui::get(environment)
         .link("Time & Weather", timeM, "Weather, clock, wind, snow and slow motion.")
         .link("Traffic & Pedestrians", worldM, "Density, frozen traffic, riot and clearing the area.")
         .link("People & NPCs", people, "NPC inspector, spawning people and bodyguards.")
         .link("Chaos & Fun", chaosM, "Hurricane, Florida Man, road rage, meteor shower, black hole, force field.")
-        .link("Challenges", challenges, "Speed Bomb and bounty contracts.")
+        .link("Challenges", challenges, "Survival waves, treasure hunt, speed bomb and bounty contracts.")
         .link("Mission", mission, "Controls for the current mission.");
 
     // ---- Teleport & Map ----
@@ -302,6 +319,9 @@ void uiMain() {
             extras::tick(now);
             wsport::tick(now);
             wsport2::tick(now);
+            wsport3::tick(now);
+            modes::tick(now);
+            fun2::tick(now);
             weapons::tick(now);
             vehicles::tick(now);
             remote::tick(now);
@@ -327,6 +347,7 @@ void uiMain() {
             loot::draw();
             speedometer::draw();
             extras::draw();
+            modes::draw();
             drive::draw();
             performance::stamp(2);
             settingsm::tick(now);

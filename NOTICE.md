@@ -11,3 +11,5 @@ The documentation and in-game About page visibly credit **worldsmith by worldsmi
 Controller isolation in `src/workshop_input_gate.*` is adapted from `core/src/padmenu.rs` of **worldsmith by worldsmithh**, at the same pinned commit. Workshop adds right-stick gating, separate code/data pages, guarded ownership, release handling and executable tests.
 
 WorkshopVI 0.11.0 additionally adapts WorldSmith gameplay methods in `src/workshop_worldsmith_port.cpp` and `src/workshop_worldsmith_port2.cpp` from **worldsmith by worldsmithh**, at the same pinned commit. The source headers describe the adapted features; the full WorldSmith notice and GPL terms remain applicable.
+
+WorkshopVI 1.0.0 adds adaptations in `workshop_garage.cpp`, `workshop_tuning.cpp`, `workshop_body.cpp` and `workshop_worldsmith_port3.cpp` from **worldsmith by worldsmithh**, at the same pinned commit. Source headers document the adapted methods. The full WorldSmith attribution notice and GPL terms remain applicable.

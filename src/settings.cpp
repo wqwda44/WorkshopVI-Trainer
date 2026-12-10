@@ -12,6 +12,12 @@ extern bool g_unloaded;  // main.cpp
 namespace settingsm {
 namespace {
 std::wstring path() { return util::dataDir() + L"settings.ini"; }
+// Preferences of the 0.11+ modules (keys, speeds, radii), kept in settings.ini: read when a module registers one,
+// written whenever one changes (checked once a second). Modes themselves are never switched on at start.
+struct Kept { std::string key; int* i; float* f; float lo, hi; double last; };
+std::vector<Kept> g_kept;
+double g_nextKeptCheck = 0;
+double keptValue(const Kept& k) { return k.i ? double(*k.i) : double(*k.f); }
 int g_waiting = -1;  // the hotkey waiting for a key press (Menu Settings > Hotkeys), or -1
 bool g_savePending = false;
 double g_saveAt = 0;
@@ -97,7 +103,25 @@ void save() {
     g_saveAt = util::now() + 0.35;
 }
 void tick(double now) {
+    if (now >= g_nextKeptCheck) {
+        g_nextKeptCheck = now + 1.0;
+        for (Kept& k : g_kept) {
+            const double v = keptValue(k);
+            if (v != k.last) { k.last = v; save(); }
+        }
+    }
     if (g_savePending && now >= g_saveAt) flush();
+}
+
+void keepInt(const char* key, int* v, int lo, int hi) {
+    util::Ini ini;
+    if (ini.load(path())) *v = std::max(lo, std::min(hi, ini.geti(key, *v)));
+    g_kept.push_back({key, v, nullptr, float(lo), float(hi), double(*v)});
+}
+void keepFloat(const char* key, float* v, float lo, float hi) {
+    util::Ini ini;
+    if (ini.load(path())) *v = std::max(lo, std::min(hi, ini.getf(key, *v)));
+    g_kept.push_back({key, nullptr, v, lo, hi, double(*v)});
 }
 void flush() {
     if (!g_savePending) return;
@@ -106,6 +130,7 @@ void flush() {
     ini.load(path());  // keep keys other modules store here (freecam_cam_hash)
     const ui::Settings& s = ui::settings;
     ini.set("language", workshop::language == 1 ? "en" : "ru");
+    for (const Kept& k : g_kept) { if (k.i) ini.seti(k.key, *k.i); else ini.setf(k.key, *k.f); }
     ini.setf("menu_x", s.x);
     ini.setf("menu_y", s.y);
     ini.setf("menu_width", s.width);
@@ -138,6 +163,9 @@ void resetEffects() {
     extras::reset();
     wsport::reset();
     wsport2::reset();
+    wsport3::reset();
+    modes::reset();
+    fun2::reset();
     weapons::reset();
     vehicles::reset();
     remote::reset();

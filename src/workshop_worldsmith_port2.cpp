@@ -414,6 +414,8 @@ int buildBond() {
 }
 
 void peopleRows(int menu) {
+    settingsm::keepInt("x_near_action", &g_nearAct, 0, 5);
+    settingsm::keepInt("x_enemy_count", &g_enemyCount, 0, 2);
     ui::Menu& m = ui::get(menu);
     m.list("Action for People Around You", &g_nearAct, std::vector<std::string>(kNearActions, kNearActions + 6), "What the command below does to everyone within 30 m.");
     m.action("Apply to People Around You", "Everyone within 30 m (not you, players or your bodyguards). (worldsmith by worldsmithh)", actOnNearby);
@@ -435,7 +437,7 @@ void peopleRows(int menu) {
 void missionRows(int menu) {
     ui::Menu& m = ui::get(menu);
     m.action("Skip Mission Stage", "Asks the mission script to skip its current stage, the way the game's own debug skip does. "
-             "Works on mission stages only. (worldsmith by worldsmithh)", skipStage).exp();
+             "Works on mission stages only. (worldsmith by worldsmithh)", skipStage);
     needs(m, kSubmitEvent);
 }
 

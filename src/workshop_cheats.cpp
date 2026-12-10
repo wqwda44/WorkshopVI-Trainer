@@ -17,6 +17,9 @@ CheatProfile capture() {
     p.set(NoRagdoll, s.noRagdoll); p.set(Stamina, s.stamina); p.runSpeed = s.runSpeed;
     weapons::captureCheats(p);
     vehicles::captureCheats(p);
+    extras::captureCheats(p);
+    wsport::captureCheats(p);
+    wsport3::captureCheats(p);
     return p;
 }
 void apply(const CheatProfile& p) {
@@ -30,6 +33,9 @@ void apply(const CheatProfile& p) {
     player::applyOffs(before);
     weapons::applyCheats(p);
     vehicles::applyCheats(p);
+    extras::applyCheats(p);
+    wsport::applyCheats(p);
+    wsport3::applyCheats(p);
     util::notify("Cheat preset applied");
 }
 bool save() {
@@ -72,14 +78,16 @@ int buildCheatMenu() {
             if (!occupied[selected]) { util::notify("This preset slot is empty"); return; }
             apply(profiles[selected]);
         })
-        .action("Combat Preset", "Invincibility, stamina, no ragdoll, infinite ammo and no reload. Replaces current cheat modifiers.", [] {
-            CheatProfile p; p.flags |= God | Stamina | NoRagdoll | InfiniteAmmo | NoReload; apply(p);
+        .action("Combat Preset", "Invincibility, bullet / fire / explosion proof, no fall damage, stagger-proof, fast regen, stamina, infinite ammo, no reload and super strength. Replaces current cheat modifiers.", [] {
+            CheatProfile p; p.flags |= God | Stamina | NoRagdoll | InfiniteAmmo | NoReload;
+            p.extra = Bulletproof | Fireproof | ExplosionProof | NoFallDamage | StaggerProof | FastRegen | SuperStrength; apply(p);
         })
-        .action("Ghost Preset", "Invisibility, ignored by police and NPCs, no wanted level. Replaces current cheat modifiers.", [] {
-            CheatProfile p; p.flags |= Invisible | PoliceIgnore | EveryoneIgnore | NeverWanted; apply(p);
+        .action("Ghost Preset", "Invisibility, ignored by police and NPCs, no wanted level, the law's amnesty and no fall damage. Replaces current cheat modifiers.", [] {
+            CheatProfile p; p.flags |= Invisible | PoliceIgnore | EveryoneIgnore | NeverWanted; p.extra = PoliceForgive | NoFallDamage; apply(p);
         })
-        .action("Vehicle Mayhem Preset", "Invincible vehicle, automatic repair, x5 engine and +40% top speed. Replaces current cheat modifiers.", [] {
-            CheatProfile p; p.flags |= VehicleGod | AutoRepair; p.power = 4; p.topSpeed = 40; apply(p);
+        .action("Vehicle Mayhem Preset", "Invincible vehicle, automatic repair, x5 engine, +40% top speed, the game's nitrous, infinite fuel, always clean and a seatbelt. Replaces current cheat modifiers.", [] {
+            CheatProfile p; p.flags |= VehicleGod | AutoRepair; p.power = 4; p.topSpeed = 40;
+            p.extra = GameNitrous | InfiniteFuel | AlwaysCleanCar | Seatbelt; apply(p);
         });
     return menu;
 }

@@ -270,6 +270,37 @@ bool task(uint64_t typeHash, uint64_t nativeId, const std::vector<uint64_t>& cel
     return finish(t, out, "task", why);
 }
 
+// A vehicle made from one of your saved car records (worldsmith by worldsmithh's scriptspawn::vehicle_from_record):
+// the record's baked model (0x07F708582FFBA237) goes in the create block's first cell, then the record is applied to
+// the new car (0x0BD67FB8D7739376). Worker fiber only.
+bool vehicleFromRecord(uint32_t recordKey, Vector3 pos, float headingDeg, Vehicle* out, std::string* why) {
+    std::string w;
+    if (!why) why = &w;
+    if (!ready(why)) return false;
+    nativeInit(0x07F708582FFBA237ull);
+    nativePush64(recordKey);
+    nativePush64(0);
+    nativePush64(0);
+    const uint64_t baked = nativeCall()[0] & 0xFFFFFFFFull;
+    uint64_t cells[13] = {baked, 0, 0, 0xFFFFFFFF00000000ull};
+    memcpy(&cells[4], &pos, 12);
+    memcpy(&cells[6], &headingDeg, 4);
+    cells[7] = 0x10100;
+    cells[10] = 0xBF80000000000000ull;
+    Entity e;
+    if (!task(kVehicleTask, kCreateVehicle, std::vector<uint64_t>(cells, cells + 13), &e, why)) return false;
+    nativeInit(0x0BD67FB8D7739376ull);
+    nativePush64(e.a);
+    nativePush64(e.b);
+    nativePush64(recordKey);
+    nativePush64(baked);
+    nativePush64(1);
+    nativeCall();
+    *out = e;
+    util::log("spawn: record %08X baked %llx -> car %llx %llx", recordKey, (unsigned long long)baked, (unsigned long long)e.a, (unsigned long long)e.b);
+    return true;
+}
+
 // The address of a type record (136 bytes, its hash at +0x10) in this thread's script program; 0 if it has none.
 uint64_t typeRecord(uint64_t typeHash) {
     std::string why;

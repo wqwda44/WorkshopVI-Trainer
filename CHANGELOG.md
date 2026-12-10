@@ -1,6 +1,20 @@
 # Kerosene changelog
 
-## Workshop Trainer 0.11.0-preview (2026-12-09)
+## Workshop Trainer 1.0.0 (2026-12-10)
+
+The first stable release: everything below since 0.10.1, plus a polish pass.
+
+- **Polish for 1.0.0:** the whole menu and its notifications translated to Russian (about 600 texts of the older
+  sections: ESP, NPCs, bodyguards, weather, wardrobe, bookmarks, settings...; 13 notifications with English plural
+  endings stay English); tools/check_translations.py lists untranslated menu texts and notifications and checks that
+  every translation keeps its printf conversions (--formats); cheat presets now keep the 1.0 toggles too (proofs, no
+  fall damage, stagger-proof, regen, focus, fire ammo, amnesty, fuel, the game's nitrous, clean car, auto heal,
+  seatbelt, super jump, always clean, weapons anywhere, super strength; presets saved before 1.0 still load) and the
+  built-in Combat / Ghost / Vehicle Mayhem presets use them; FAQ and compatibility notes updated; the preferences of the new sections (keys, speeds, radii, jetpack
+  speed, roulette interval and so on) are kept in settings.ini between sessions; EXP removed from everything checked
+  in game (only Make Active Car, Call as Active Car and Apply Body keep it); Survival Waves keeps the fallen until the
+  next wave. Fun Weapons, game modes and the sixth batch (Fire Trail, Battering Ram, Car Magnet, Zero-G Zone, Ejector
+  Seat, Freeze / Levitation Gun, Sticky Bomb, Time-Lapse, Instant Getaway) are new in 1.0.0 and not yet checked in game.
 
 New in `src/workshop_extras.cpp`. Rows whose native is only corroborated/inferred in the NativeDB carry **EXP** until
 checked in game; a row whose native this build lacks shows **N/A**. Turn Everything Off switches all of it off.
@@ -30,6 +44,11 @@ checked in game; a row whose native this build lacks shows **N/A**. Turn Everyth
   Challenges: Speed Bomb (arm above one speed, explode below another; banner and best time) and Bounty contracts (a
   marked target 35-160 m away, 2 minutes, armed or fleeing, optional cash reward through the game transaction, EXP).
   Movement & Abilities: Time Rewind (last 10 s of your path and health, on a chosen key).
+- **Game modes** (src/workshop_modes.cpp): World > Challenges: Survival Waves (bigger, better-armed waves from every
+  side; wave / kills banner, best wave) and Treasure Hunt (8 map-marked spots 150-600 m away, 5 minutes, best time);
+  Vehicles > Driving Tricks: Stunt Tracker (air time, distance, height, flips, record); Weapons: Kill Cam (a short
+  slow-motion when someone you aimed at goes down); Time & Weather: Weather Roulette (random weather every 30 s - 5 min);
+  People & NPCs: Fan Club (up to 10 people follow you in a crowd).
 - **Ported from worldsmith by worldsmithh** (GPL-3.0-or-later, commit 7184204; src/workshop_worldsmith_port.cpp):
   Bulletproof, Fireproof, Explosion-Proof, No Fall Damage, Stagger-Proof, Fast Health Regen, Infinite Focus, Police
   Forgive You, Fire Ammo, Hide Game HUD (photo-mode HUD hiding; was N/A), No Black Bars, Skip Cutscenes, Auto-Retry on
@@ -41,7 +60,22 @@ checked in game; a row whose native this build lacks shows **N/A**. Turn Everyth
   through a new generic vspawn::task), Player > Jason & Lucia (hold relationship and each one's temper), World > People
   & NPCs: Freeze / Invincible / Flee / Calm / Angry / Release everyone within 30 m and Spawn Enemies x1 / x10 / x20,
   Skip Mission Stage (EXP: the mission script event; only where this script thread owns its type), No Rain, Teleport
-  20 m Up, Bring Nearest Vehicle. Not ported yet: owned-car garages (inventory records) and random part tuning.
+  20 m Up, Bring Nearest Vehicle. Owned cars: Vehicles > My Garage (src/workshop_garage.cpp): your owned cars with garage and spot, Bring This
+  Car (a copy with its saved looks), Copy to a Free Spot, Remove From Garage (press twice), Make This Vehicle Mine
+  (tracker off, a garage record of its own); through the game's inventory transactions, signature-checked. Random
+  Look / Random Full Tune (src/workshop_tuning.cpp): the game's own parts for the model, from its item registry and
+  model data (scanned once), fitted with the mod component's install routine, plus a random paint and finish.
+  The rest of worldsmith's toggles (src/workshop_worldsmith_port3.cpp): Super Strength (punches throw people),
+  Jetpack (WASD / Space / Ctrl / Shift, four speeds), See-Through Me, Weapons Anywhere, Anyone Can Die (story
+  characters near you killable; protected again when off), Aggressive Traffic (150 m), No Wallet Limit (EXP: the cash
+  item's $20,000 cap entry raised while on and put back when off).
+  Active car (My Garage): Make Active Car (the car you're in; the old one parked in a free spot) and Call as Active
+  Car (made from its saved record through the new vspawn::vehicleFromRecord; the old active car takes its spot), with
+  worldsmith's ownership decorations, inventory link and map marker (EXP). Player > Appearance & Model > Body:
+  read, set and apply Jason / Lucia's weight, muscle and body type (the game's body state plus an on-the-spot
+  teleport switch; not in a vehicle, cutscene or mission), Restore Original Body. Not ported, on purpose: outfit
+  layers (already covered by Wardrobe / NPC outfits) and body physics (needs a code hook).
+  Next Paint now moves on from the last colour; Random Paint retries colours some paint tables lack.
 - Vehicle Gun fires at once: four models are streamed in when it is switched on and three cars wait hidden under you
   (frozen, invisible, no collision); the game's create took 0.3-4.5 s per car. Chaos actions leave those alone.
 - Super Jump rewritten: detected by the jump task or leaving the ground upward, held at the vertical speed for Jump

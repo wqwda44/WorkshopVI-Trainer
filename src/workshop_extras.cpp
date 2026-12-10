@@ -7,6 +7,7 @@
 // Kept out of every area effect (Chaos & Fun): you, your story character while you're another ped, players, your
 // bodyguards, the vehicle you're in, your last vehicle and anything carrying one of those peds.
 #include "kerosene.h"
+#include "workshop_cheats.hpp"
 #include "workshop_language.hpp"
 #include "workshop_money_transaction.hpp"
 
@@ -1091,7 +1092,7 @@ int buildChallenges() {
         util::notify("Contract cancelled");
     });
     m.toggle("Pay Rewards in Cash", &g_payCash, "A completed contract pays its reward into your wallet through the game's own "
-             "transaction (the same path as Add Cash; the game's wallet limit applies).").exp();
+             "transaction (the same path as Add Cash; the game's wallet limit applies).");
     if (!moneytx::supported()) m.na();
     m.info("Contracts", "Completed / failed this session.", [] { return util::fmt("%d / %d", g_contractsDone, g_contractsFailed); });
     return id;
@@ -1105,7 +1106,7 @@ void chaosRows(int menu) {
              "cars, a brawl over parking, a pet alligator, exploding trunks...", [] { g_nextFM = 0; });
     m.toggle("Road Rage", &g_roadRage, "Drivers around you turn their cars on you. Switching it off sends them on their way.", [] {
         if (!g_roadRage) calmRagers();
-    }).exp();
+    });
     needs(m, {kDriveTo});
     m.toggle("Force Field", &g_forceField, "Vehicles that come close are thrown away from you.");
     needs(m, {kVelocity});
@@ -1139,7 +1140,7 @@ int buildFunWeapons() {
     int id = ui::create("Fun Weapons & Airstrikes");
     ui::Menu& m = ui::get(id);
     m.toggle("Silent Aim", &g_silentAim, "While you shoot, a bullet also hits the ped nearest your crosshair. You, players and "
-             "your bodyguards are never targeted.").exp();
+             "your bodyguards are never targeted.");
     needs(m, {kShootBullet});
     m.list("Silent Aim Targets", &g_aimTargets, {"Everyone", "Only Fighting You"}, "Who Silent Aim may hit.");
     needs(m, {kInCombat});
@@ -1224,30 +1225,62 @@ void reset() {
     g_limitedVeh = Vehicle{};
 }
 
+void captureCheats(workshop::CheatProfile& p) {
+    p.set(workshop::AutoHeal, g_autoHeal);
+    p.set(workshop::Seatbelt, g_seatbelt);
+    p.set(workshop::SuperJump, g_superJump);
+    p.set(workshop::AlwaysCleanMe, g_alwaysClean);
+}
+void applyCheats(const workshop::CheatProfile& p) {
+    g_autoHeal = p.has(workshop::AutoHeal);
+    g_superJump = p.has(workshop::SuperJump);
+    g_alwaysClean = p.has(workshop::AlwaysCleanMe);
+    const bool belt = p.has(workshop::Seatbelt);
+    if (g_seatbelt && !belt && game::exists(game::me())) PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(game::me(), 0);
+    g_seatbelt = belt;
+}
+
 // Rows for Character > Abilities & Movement (added at the end of that menu).
 void playerRows(int menu) {
+    settingsm::keepFloat("x_jump_height", &g_jumpHeight, 2.f, 40.f);
+    settingsm::keepFloat("x_chaos_radius", &g_chaosRadius, 10.f, 150.f);
+    settingsm::keepFloat("x_autopilot_kmh", &g_autopilotKmh, 20.f, 250.f);
+    settingsm::keepInt("x_autopilot_style", &g_autopilotStyle, 0, 1);
+    settingsm::keepInt("x_nitro_key", &g_nitroKey, 0, 8);
+    settingsm::keepInt("x_car_jump_key", &g_jumpKey, 0, 8);
+    settingsm::keepFloat("x_nitro_power", &g_nitroPower, 5.f, 80.f);
+    settingsm::keepInt("x_rewind_key", &g_rewindKey, 0, 8);
+    settingsm::keepFloat("x_bomb_arm_kmh", &g_bombArmKmh, 40.f, 200.f);
+    settingsm::keepFloat("x_bomb_min_kmh", &g_bombMinKmh, 20.f, 180.f);
+    settingsm::keepFloat("x_force_field_m", &g_ffRadius, 4.f, 25.f);
+    settingsm::keepFloat("x_aim_field", &g_aimFov, 0.03f, 0.40f);
+    settingsm::keepInt("x_aim_damage", &g_aimDamage, 10, 500);
+    settingsm::keepInt("x_aim_targets", &g_aimTargets, 0, 1);
+    settingsm::keepFloat("x_vehicle_gun_speed", &g_gunSpeed, 20.f, 150.f);
+    settingsm::keepFloat("x_bullet_time", &g_btScale, 0.1f, 0.8f);
+    settingsm::keepFloat("x_gravity_gun_m", &g_gravDist, 5.f, 40.f);
     ui::Menu& m = ui::get(menu);
-    m.toggle("Super Jump", &g_superJump, "Jump several metres high. You can't be hurt or knocked over until you land.").exp();
-    m.real("Jump Height", &g_jumpHeight, 2.f, 40.f, 1.f, "%.0f m", "How high Super Jump takes you.").exp();
+    m.toggle("Super Jump", &g_superJump, "Jump several metres high. You can't be hurt or knocked over until you land.");
+    m.real("Jump Height", &g_jumpHeight, 2.f, 40.f, 1.f, "%.0f m", "How high Super Jump takes you.");
     m.toggle("Auto Heal", &g_autoHeal, "Slowly restores your health whenever you're hurt (5% a second).");
     m.list("Health Boost", &g_healthBoost, {"Normal", "x2", "x5", "x10"},
            "Raises your maximum health and fills it. Normal puts the model's own maximum back.", [] { applyHealthBoost(); })
-        .exp();
+        ;
     needs(m, {kMaxHealth});
     m.toggle("Seatbelt", &g_seatbelt, "You don't fall off bikes or fly through the windscreen in a crash.", [] {
         if (!g_seatbelt && game::exists(game::me())) PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(game::me(), 0);
-    }).exp();
+    });
     needs(m, {kKnockOff});
     m.action("Clean Up", "Washes blood off and dries your character.", [] {
         cleanUp(game::me());
         util::notify("Cleaned up");
-    }).exp();
+    });
     needs(m, {kClearBlood, kClearWet});
-    m.toggle("Always Clean", &g_alwaysClean, "Keeps your character clean and dry.").exp();
+    m.toggle("Always Clean", &g_alwaysClean, "Keeps your character clean and dry.");
     needs(m, {kClearBlood, kClearWet});
     m.action("Put Out Fire", "Puts out flames on your character.", [] {
         FIRE::STOP_ENTITY_FIRE(game::me(), FALSE, FALSE);
-    }).exp();
+    });
     needs(m, {kStopFire});
 }
 
@@ -1257,53 +1290,53 @@ int buildVehicleExtras() {
     m.action("Open All Doors", "Opens every door, the bonnet and the boot.", [] {
         Vehicle v = currentVehicle(); if (!v.valid()) return;
         for (int d = 0; d < 6; ++d) VEHICLE::SET_VEHICLE_DOOR_OPEN(v, d, FALSE, FALSE);
-    }).exp();
+    });
     needs(m, {kDoorOpen});
     m.action("Close All Doors", "Shuts every door, the bonnet and the boot.", [] {
         Vehicle v = currentVehicle(); if (v.valid()) VEHICLE::SET_VEHICLE_DOORS_SHUT(v, FALSE);
-    }).exp();
+    });
     needs(m, {kDoorsShut});
     m.action("Open Bonnet", "Opens the bonnet.", [] {
         Vehicle v = currentVehicle(); if (v.valid()) VEHICLE::SET_VEHICLE_DOOR_OPEN(v, 4, FALSE, FALSE);
-    }).exp();
+    });
     needs(m, {kDoorOpen});
     m.action("Open Boot", "Opens the boot.", [] {
         Vehicle v = currentVehicle(); if (v.valid()) VEHICLE::SET_VEHICLE_DOOR_OPEN(v, 5, FALSE, FALSE);
-    }).exp();
+    });
     needs(m, {kDoorOpen});
     m.action("Roll Down Windows", "Rolls every window down.", [] {
         Vehicle v = currentVehicle(); if (v.valid()) VEHICLE::ROLL_DOWN_WINDOWS(v);
-    }).exp();
+    });
     needs(m, {kRollDown});
     m.action("Roll Up Windows", "Rolls every window up.", [] {
         Vehicle v = currentVehicle(); if (!v.valid()) return;
         for (int w = 0; w < 4; ++w) VEHICLE::ROLL_UP_WINDOW(v, w);
-    }).exp();
+    });
     needs(m, {kRollUp});
     m.list("Headlights", &g_lights, {"Game", "Always Off", "Always On"}, "Overrides the headlights of the vehicle you're in.",
-           [] { setLights(game::vehicle(), g_lights); }).exp();
+           [] { setLights(game::vehicle(), g_lights); });
     needs(m, {kLights});
-    m.toggle("Hazard Lights", &g_hazards, "Both indicators flash.", [] { setHazards(game::vehicle(), g_hazards); }).exp();
+    m.toggle("Hazard Lights", &g_hazards, "Both indicators flash.", [] { setHazards(game::vehicle(), g_hazards); });
     needs(m, {kIndicators});
     m.toggle("Interior Light", &g_interior, "Turns the cabin light on.", [] {
         Vehicle v = game::vehicle(); if (v.valid()) VEHICLE::SET_VEHICLE_INTERIORLIGHT(v, g_interior ? TRUE : FALSE);
-    }).exp();
+    });
     needs(m, {kInteriorLight});
     m.toggle("Auto Flip", &g_autoFlip, "Puts the vehicle back on its wheels when it has been on its roof for 1.5 seconds.");
     needs(m, {kUpsideDown});
     m.toggle("Moon Car", &g_moonCar, "The vehicle you're in ignores gravity: it floats off ramps and bumps.", [] {
         if (g_moonCar) { g_moonVeh = game::vehicle(); setMoon(g_moonVeh, true); }
         else { setMoon(g_moonVeh, false); g_moonVeh = Vehicle{}; }
-    }).exp();
+    });
     needs(m, {kVehGravity});
     m.real("Autopilot Speed", &g_autopilotKmh, 20.f, 250.f, 10.f, "%.0f km/h", "How fast the autopilot drives.");
     m.list("Autopilot Style", &g_autopilotStyle, {"Careful", "Rushed"}, "Careful stops at lights and for traffic; Rushed overtakes and ignores lights.");
     m.action("Drive to Waypoint", "The game drives your vehicle to your map waypoint. Steer or brake to take over, or use Stop Autopilot.",
-             autopilotToWaypoint).exp();
+             autopilotToWaypoint);
     needs(m, {kDriveTo});
-    m.action("Cruise Around", "The game drives your vehicle around the city.", autopilotWander).exp();
+    m.action("Cruise Around", "The game drives your vehicle around the city.", autopilotWander);
     needs(m, {kWander});
-    m.action("Stop Autopilot", "Hands the wheel back to you.", [] { stopAutopilot(true); }).exp();
+    m.action("Stop Autopilot", "Hands the wheel back to you.", [] { stopAutopilot(true); });
     needs(m, {kClearTasks});
     m.toggle("Nitro", &g_nitro, "Hold the Nitro key while driving to speed up hard.");
     m.list("Nitro Key", &g_nitroKey, keyNames(), "The key Nitro uses.");
@@ -1311,7 +1344,7 @@ int buildVehicleExtras() {
     m.toggle("Car Jump", &g_carJump, "Press the Car Jump key while driving to hop over traffic.");
     m.list("Car Jump Key", &g_jumpKey, keyNames(), "The key Car Jump uses.");
     m.real("Speed Limiter", &g_speedLimitKmh, 0.f, 300.f, 10.f, "%.0f km/h", "Caps the speed of the vehicle you're in. 0 switches it off.",
-           [] { if (g_speedLimitKmh <= 0.f) speedLimitTick(); }).exp();
+           [] { if (g_speedLimitKmh <= 0.f) speedLimitTick(); });
     needs(m, {kMaxSpeed});
     return id;
 }
@@ -1323,7 +1356,7 @@ int buildChaos() {
            "How far around you the actions below reach. You, your bodyguards and your vehicles are always left alone.");
     m.action("Explode Nearby Vehicles", "Blows up every vehicle around you.", [] {
         forArea("Vehicles exploded", [](const Vehicle& v) { VEHICLE::EXPLODE_VEHICLE(v, TRUE, FALSE, Entity{}); }, {});
-    }).exp();
+    });
     needs(m, {kExplodeVeh});
     m.action("Launch Nearby Vehicles", "Throws every vehicle around you into the air.", [] {
         forArea("Vehicles launched", [](const Vehicle& v) { ENTITY::SET_ENTITY_VELOCITY(v, game::vec(rnd(-3, 3), rnd(-3, 3), rnd(15.f, 25.f))); }, {});
@@ -1331,15 +1364,15 @@ int buildChaos() {
     needs(m, {kVelocity});
     m.action("Burst Nearby Tyres", "Pops every tyre of the vehicles around you.", [] {
         forArea("Vehicles with burst tyres", [](const Vehicle& v) { for (int t = 0; t < 8; ++t) VEHICLE::SET_VEHICLE_TYRE_BURST(v, t, TRUE, 1000.f); }, {});
-    }).exp();
+    });
     needs(m, {kTyreBurst});
     m.action("Set Off Car Alarms", "Every vehicle around you starts its alarm.", [] {
         forArea("Alarms", [](const Vehicle& v) { VEHICLE::SET_VEHICLE_ALARM(v, TRUE); }, {});
-    }).exp();
+    });
     needs(m, {kAlarm});
     m.action("Set Nearby Peds on Fire", "Starts a fire at the feet of everyone around you.", [] {
         forArea("Peds set on fire", {}, [](const Ped& p) { FIRE::START_SCRIPT_FIRE(game::coords(p), 2.f, Any(0), 1.0f, 0); });
-    }).exp();
+    });
     m.action("Kill Nearby Peds", "Everyone around you drops dead (not you, players or your bodyguards).", [] {
         forArea("Peds killed", {}, [](const Ped& p) { ENTITY::SET_ENTITY_HEALTH(p, 0, Entity{}, FALSE, FALSE); });
     });

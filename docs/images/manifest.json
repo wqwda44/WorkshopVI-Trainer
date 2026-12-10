@@ -7,13 +7,13 @@
       "file": "cover.png",
       "width": 1600,
       "height": 800,
-      "sha256": "2cc525e4bfdbd03d439c5b01fc45ddac1403a1dbf22b734d32b5e3be6f816763"
+      "sha256": "c978db4a3e5554c50fb35e5985c79afe1f7af275501c2d92f7da9b3b88714624"
     },
     {
       "file": "features.png",
       "width": 1600,
       "height": 1180,
-      "sha256": "68eb1c40c0b81293796d977c6a48c193148e5253df75c4e1aef912c124549c45"
+      "sha256": "ccbc57053f07cf8b51716c4525bfa71e4d067eed5a2f5b1639500934724a531d"
     },
     {
       "file": "loot-guide.png",
@@ -31,7 +31,7 @@
       "file": "social-preview.png",
       "width": 1280,
       "height": 640,
-      "sha256": "91c56ad412522c832565fb7f11f64a7f76cbca5a3ae3e27eef649a81fa5b8a38"
+      "sha256": "04ab60c6be29aae932b7c2653feb6516653f683d210d7c82b84f948bf928131c"
     }
   ]
 }

@@ -8,6 +8,7 @@
 // Memory work is guarded three ways: the game build (vmods::inspect only answers on 1.0.2.1), the first bytes of
 // every routine called or patched (read from the 1.0.2.1 executable), and SEH around every read, write and call.
 #include "kerosene.h"
+#include "workshop_cheats.hpp"
 #include "workshop_language.hpp"
 
 #include <cstring>
@@ -173,7 +174,8 @@ int paintEntries(uint64_t comp, uint64_t vs, Entry* out, int cap) {
 }
 
 // Returns the colour (finish) hash put on, 0 on failure. target 0: the next one in the table; random: a random one.
-uint32_t resprayRaw(uint64_t veh, uint64_t comp, uint64_t vs, uint32_t target, bool random, uint32_t rnd, int* doneOut) {
+// `from`: the colour last put on (the component can keep reporting the old one), so Next moves on from it.
+uint32_t resprayRaw(uint64_t veh, uint64_t comp, uint64_t vs, uint32_t target, bool random, uint32_t rnd, uint32_t from, int* doneOut) {
     *doneOut = 0;
     __try {
         Entry e[64];
@@ -185,12 +187,16 @@ uint32_t resprayRaw(uint64_t veh, uint64_t comp, uint64_t vs, uint32_t target, b
             const uint64_t count = (hi - lo) / vs + 1;
             target = rd<uint32_t>(lo + (rnd % count) * vs + 0x14);
         } else if (!target) {
-            const uint32_t cur = rd<uint32_t>(e[0].v + 0x14);
+            uint32_t cur = rd<uint32_t>(e[0].v + 0x14);
             uint64_t x = e[0].v;
+            if (from && from != cur)
+                for (uint64_t y = lo; y <= hi; y += vs)
+                    if (rd<uint32_t>(y + 0x14) == from) { x = y; cur = from; break; }
+            const uint64_t start = x;
             for (;;) {
                 x = x >= hi ? lo : x + vs;
                 const uint32_t c = rd<uint32_t>(x + 0x14);
-                if (x == e[0].v) { target = c; break; }
+                if (x == start) { target = c; break; }
                 bool all = c != cur;
                 for (int i = 1; i < k && all; ++i) all = hasColour(e[i].v, vs, c);
                 if (all) { target = c; break; }
@@ -253,8 +259,16 @@ void respray(uint64_t vs, bool random) {
     if (!sameBytes(kRebuildRva, kRebuildSig, sizeof kRebuildSig)) return util::notify("Paint isn't available on this game build");
     uint64_t veh = 0, comp = 0;
     if (!carObjects(&veh, &comp)) return;
+    static uint64_t lastVeh[2] = {0, 0};
+    static uint32_t lastColour[2] = {0, 0};
+    const int k = vs == 0x38 ? 0 : 1;
+    if (lastVeh[k] != veh) { lastVeh[k] = veh; lastColour[k] = 0; }
     int done = 0;
-    const uint32_t c = resprayRaw(veh, comp, vs, 0, random, uint32_t(g_rng()), &done);
+    uint32_t c = 0;
+    // A random colour can be missing from some of the car's paint tables: try a few (as worldsmith does).
+    for (int tries = 0; tries < (random ? 8 : 1) && !c; ++tries)
+        c = resprayRaw(veh, comp, vs, 0, random, uint32_t(g_rng()), random ? 0 : lastColour[k], &done);
+    if (c) lastColour[k] = c;
     util::log("wsport: respray %s vs %#llx: %d entries -> %08X", random ? "random" : "next", (unsigned long long)vs, done, c);
     if (!c) return util::notify("This vehicle has no paint the game lets us change");
     util::notify(vs == 0x38 ? "New paint: %08X" : "New finish: %08X", c);
@@ -306,6 +320,8 @@ void applyProofs(const Ped& p) {
 
 void needs(ui::Menu& m, uint64_t id) { if (!game::nativeOk(id)) m.na(); }
 }  // namespace
+
+void resprayCurrent(uint64_t vs, bool random) { respray(vs, random); }
 
 // ================================ menu rows ================================
 void healthRows(int menu) {
@@ -411,6 +427,31 @@ int buildLooks() {
         util::notify("As filthy as it gets");
     });
     return id;
+}
+
+// ================================ cheat presets ================================
+void captureCheats(workshop::CheatProfile& p) {
+    p.set(workshop::Bulletproof, g_bullet); p.set(workshop::Fireproof, g_fire); p.set(workshop::ExplosionProof, g_explosion);
+    p.set(workshop::NoFallDamage, g_noFall); p.set(workshop::StaggerProof, g_stagger); p.set(workshop::FastRegen, g_regen);
+    p.set(workshop::InfiniteFocus, g_focus); p.set(workshop::FireAmmo, g_fireAmmo); p.set(workshop::PoliceForgive, g_forgive);
+    p.set(workshop::InfiniteFuel, g_infiniteFuel); p.set(workshop::GameNitrous, g_nitrous); p.set(workshop::AlwaysCleanCar, g_alwaysClean);
+}
+void applyCheats(const workshop::CheatProfile& p) {
+    const Ped me = game::me();
+    const bool have = game::exists(me);
+    g_bullet = p.has(workshop::Bulletproof); g_fire = p.has(workshop::Fireproof); g_explosion = p.has(workshop::ExplosionProof);
+    if (have) applyProofs(me);
+    const bool fall = p.has(workshop::NoFallDamage), stagger = p.has(workshop::StaggerProof), regen = p.has(workshop::FastRegen);
+    const bool fireAmmo = p.has(workshop::FireAmmo), forgive = p.has(workshop::PoliceForgive);
+    if (have && g_noFall && !fall) { call(kFallDamageScale, me, f(kFallScaleDefault)); call(kDefenseTypeModifier, game::player(), kFallDamageType, f(1.0f)); }
+    if (have && g_stagger && !stagger) { call(kRagdollUnblock, me, kAllRagdollBlocks); call(kRagdollFromImpact, me, TRUE); }
+    if (g_regen && !regen) call(kHealthRecharge, game::player(), f(1.0f));
+    if (g_fireAmmo && !fireAmmo) call(kSetFireAmmo, game::player(), FALSE);
+    if (have && g_forgive && !forgive) { call(kAbsolveByFaction, me, joaat("law"), FALSE); call(kWantedActionInhibited, me, FALSE); }
+    g_noFall = fall; g_stagger = stagger; g_regen = regen; g_fireAmmo = fireAmmo; g_forgive = forgive;
+    g_focus = p.has(workshop::InfiniteFocus);
+    g_infiniteFuel = p.has(workshop::InfiniteFuel); g_nitrous = p.has(workshop::GameNitrous); g_alwaysClean = p.has(workshop::AlwaysCleanCar);
+    g_nextSlow = 0;
 }
 
 // ================================ tick / reset ================================
