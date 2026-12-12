@@ -2,7 +2,7 @@
   "language": "Название языка",
   "code": "xx",
   "author": "",
-  "trainer_version": "1.0.2",
+  "trainer_version": "1.0.3",
   "strings": {
     "Quick Actions": "Быстрые действия",
     "Character": "Персонаж",

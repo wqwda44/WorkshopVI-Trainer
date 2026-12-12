@@ -17,7 +17,7 @@
 </p>
 
 > [!NOTE]
-> **1.0.2** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
+> **1.0.3** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
 > checked in game. The menu is fully in Russian and English and your preferences and presets are kept between
 > sessions. Back up your save before using My Garage, the active car or the body editor: they change records in it.
 > The easiest install is `WorkshopVI-Setup.exe` in the archive.

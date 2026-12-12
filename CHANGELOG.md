@@ -1,6 +1,6 @@
 # Kerosene changelog
 
-## Unreleased
+## Workshop Trainer 1.0.3 (2026-12-12)
 
 - **Fix: the Setup copy in `mods\WorkshopTrainer` compared GitHub with its own version, not the installed plugin's**, so
   with an older plugin put back over a newer install it said "no update". It now reads the installed plugin's version

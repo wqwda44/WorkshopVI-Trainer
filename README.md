@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases"><img alt="Версия 1.0.2" src="https://img.shields.io/badge/версия-1.0.2-FF4FA3?style=for-the-badge&amp;labelColor=170F2C"></a>
+  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases"><img alt="Версия 1.0.3" src="https://img.shields.io/badge/версия-1.0.3-FF4FA3?style=for-the-badge&amp;labelColor=170F2C"></a>
   <img alt="Игра 1.0.2.1" src="https://img.shields.io/badge/игра-1.0.2.1-35E8F0?style=for-the-badge&amp;labelColor=170F2C">
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-A98BFF?style=for-the-badge&amp;labelColor=170F2C">
   <img alt="RU / EN" src="https://img.shields.io/badge/языки-RU%20%2F%20EN-FFC46B?style=for-the-badge&amp;labelColor=170F2C">
@@ -27,7 +27,7 @@
 </p>
 
 > [!NOTE]
-> **1.0.2** — игра **1.0.2.1**, Windows x64. Сборка Release и все автоматические тесты прошли, все разделы проверены в игре. Меню на русском и английском, плюс любые языки из файлов перевода; трейнер сам сообщает о новой версии, а установщик скачивает и ставит её. Настройки и пресеты сохраняются между запусками. Перед гаражом, активной машиной и телосложением сделай копию сохранения: они меняют записи в нём. Самый простой способ установки — `WorkshopVI-Setup.exe` в архиве.
+> **1.0.3** — игра **1.0.2.1**, Windows x64. Сборка Release и все автоматические тесты прошли, все разделы проверены в игре. Меню на русском и английском, плюс любые языки из файлов перевода; трейнер сам сообщает о новой версии, а установщик скачивает и ставит её. Настройки и пресеты сохраняются между запусками. Перед гаражом, активной машиной и телосложением сделай копию сохранения: они меняют записи в нём. Самый простой способ установки — `WorkshopVI-Setup.exe` в архиве.
 
 ---
 
