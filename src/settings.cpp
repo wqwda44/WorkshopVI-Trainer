@@ -7,6 +7,8 @@
 #include "workshop_loot.hpp"
 #include "workshop_dualsense.hpp"
 
+#include <shellapi.h>
+
 extern bool g_unloaded;  // main.cpp
 
 namespace settingsm {
@@ -21,6 +23,76 @@ double keptValue(const Kept& k) { return k.i ? double(*k.i) : double(*k.f); }
 int g_waiting = -1;  // the hotkey waiting for a key press (Menu Settings > Hotkeys), or -1
 bool g_savePending = false;
 double g_saveAt = 0;
+
+// ---- language files (WorkshopTrainer\lang\*.json; the format is in lang\README.txt) ----
+std::wstring langDir() { return util::dataDir() + L"lang\\"; }
+std::string g_langCode = "ru";  // the language picked, as saved; kept while its file is missing or broken
+int g_settingsMenu = -1;
+bool g_langLoaded = false;
+
+bool readSmallFile(const std::wstring& file, std::string* out, size_t limit) {
+    FILE* f = _wfopen(file.c_str(), L"rb");
+    if (!f) return false;
+    char buf[65536];
+    size_t n;
+    bool ok = true;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0) {
+        if (out->size() + n > limit) { ok = false; break; }
+        out->append(buf, n);
+    }
+    fclose(f);
+    return ok;
+}
+
+// Reads every lang\*.json (names starting with _ are templates) and puts the Language list in step. Returns how many
+// files couldn't be used; each reason is in the log.
+int loadLanguages() {
+    std::vector<std::wstring> names;
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((langDir() + L"*.json").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && fd.cFileName[0] != L'_') names.push_back(fd.cFileName);
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    std::sort(names.begin(), names.end());
+    std::vector<workshop::LanguageFile> files;
+    int bad = 0;
+    for (const std::wstring& n : names) {
+        const std::string name = util::toUtf8(n);
+        std::string text, why;
+        if (!readSmallFile(langDir() + n, &text, size_t(4) << 20)) {
+            util::log("language file %s: unreadable or larger than 4 MB", name.c_str());
+            ++bad;
+            continue;
+        }
+        workshop::LanguageFile f;
+        f.file = name;
+        if (!workshop::parseLanguageFile(text, &f, &why)) {
+            util::log("language file %s: %s", name.c_str(), why.c_str());
+            ++bad;
+            continue;
+        }
+        if (workshop::languageIndex(f.code) >= 2 ||
+            std::any_of(files.begin(), files.end(), [&](const workshop::LanguageFile& o) { return o.code == f.code; })) {
+            util::log("language file %s: code \"%s\" is already used by another file; skipped", name.c_str(), f.code.c_str());
+            ++bad;
+            continue;
+        }
+        util::log("language file %s: %s (%s) by %s, %d texts%s", name.c_str(), f.name.c_str(), f.code.c_str(),
+                  f.author.empty() ? "unknown" : f.author.c_str(), int(f.words.size()),
+                  f.refused ? util::fmt(", %d left out: they change a %%d / %%s placeholder", f.refused).c_str() : "");
+        files.push_back(std::move(f));
+    }
+    workshop::languageFiles() = std::move(files);
+    g_langLoaded = true;
+    workshop::language = workshop::languageIndex(g_langCode);
+    if (g_settingsMenu >= 0)
+        for (ui::Item& it : ui::get(g_settingsMenu).items)
+            if (it.type == ui::Type::List && it.i == &workshop::language) it.opts = workshop::languageNames();
+    return bad;
+}
 
 struct NativeCheck { const char* feature; const char* name; uint64_t id; };
 // The natives each feature group stands on, checked with nativeExists in the running game.
@@ -59,7 +131,14 @@ void load() {
     util::Ini ini;
     if (!ini.load(path())) return;
     ui::Settings& s = ui::settings;
-    workshop::language = ini.get("language", "ru") == "en" ? 1 : 0;
+    if (!g_langLoaded) loadLanguages();
+    g_langCode = util::lower(util::trim(ini.get("language", "ru")));
+    workshop::language = workshop::languageIndex(g_langCode);
+    if (workshop::language == 0 && g_langCode != "ru") {
+        util::log("settings: language \"%s\" has no usable file in WorkshopTrainer\\lang; Russian until it has", g_langCode.c_str());
+        util::toast("Language \"%s\": its file in WorkshopTrainer\\lang is missing or has an error (see the log)", g_langCode.c_str());
+    }
+    updates::enabled = ini.geti("check_updates", 1) != 0;
     s.x = std::max(0.f, std::min(0.75f, ini.getf("menu_x", s.x)));
     s.y = std::max(0.f, std::min(0.40f, ini.getf("menu_y", s.y)));
     s.width = std::max(0.20f, std::min(0.46f, ini.getf("menu_width", s.width)));
@@ -129,7 +208,8 @@ void flush() {
     util::Ini ini;
     ini.load(path());  // keep keys other modules store here (freecam_cam_hash)
     const ui::Settings& s = ui::settings;
-    ini.set("language", workshop::language == 1 ? "en" : "ru");
+    ini.set("language", g_langCode);
+    ini.seti("check_updates", updates::enabled);
     for (const Kept& k : g_kept) { if (k.i) ini.seti(k.key, *k.i); else ini.setf(k.key, *k.f); }
     ini.setf("menu_x", s.x);
     ini.setf("menu_y", s.y);
@@ -181,6 +261,9 @@ void resetEffects() {
 
 int buildMenu() {
     int id = ui::create("Settings", "menu_settings");
+    g_settingsMenu = id;
+    if (!g_langLoaded) loadLanguages();
+    const int updatesM = updates::buildMenu();
     int diag = ui::create("Diagnostics", "diagnostics");
     int about = ui::create("About", "about");
     int keysM = ui::create("Hotkeys", "hotkeys");
@@ -209,7 +292,21 @@ int buildMenu() {
         .toggle("Pricedown Headings", &s.pricedown, "Page titles in the GTA Pricedown font. Off: the overlay's Segoe UI.", persist)
         .real("Text Vertical Nudge", &s.textNudge, -0.30f, 0.30f, 0.02f, "%+.2f", "Vertical alignment of text inside rows.", persist);
     ui::get(id)
-        .list("Language", &workshop::language, {"Russian", "English"}, "Language is saved immediately.", [] { save(); flush(); })
+        .list("Language", &workshop::language, workshop::languageNames(),
+              "Saved immediately. More languages: a translation file in WorkshopTrainer\\lang (how to make one: lang\\README.txt).", [] {
+                  g_langCode = workshop::languageCode(workshop::language);
+                  save();
+                  flush();
+              })
+        .action("Reload Languages", "Re-reads the translation files in WorkshopTrainer\\lang (do this after editing one).", [] {
+            const int bad = loadLanguages();
+            if (bad) util::notify("Languages: %d, files with errors: %d (see the log)", workshop::languageCount(), bad);
+            else util::notify("Languages: %d", workshop::languageCount());
+        })
+        .action("Open Language Folder", "Opens WorkshopTrainer\\lang in Explorer: the translation files and the templates for a new one.", [] {
+            CreateDirectoryW(langDir().c_str(), nullptr);
+            ShellExecuteW(nullptr, L"open", langDir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        })
         .link("Appearance", appearance, "Menu position, width, colours, themes and fonts.")
         .toggle("Experimental Options", &s.experimental,
                 "Unlocks EXP commands that are still being checked in game.", persist)
@@ -243,6 +340,7 @@ int buildMenu() {
             g_unloaded = true;
             util::notify("Workshop Trainer unloaded");
         })
+        .link("Updates", updatesM, "Is there a newer version, and how to update.")
         .link("About", about, "Version, authors and licences.");
 
     // Hotkeys: press a row, then the new key (Esc cancels). Two hotkeys can't share a key.

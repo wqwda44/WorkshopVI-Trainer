@@ -29,7 +29,7 @@ The user must supply the game and runner separately. The plugin does not fetch g
 
 ## Validation status
 
-The clean local public-source build and 16/16 tests passed. Hosted CI has not completed a build; no hosted CI pass is claimed.
+The clean local public-source build and 19/19 tests passed (1.0.2). Hosted CI has not completed a build; no hosted CI pass is claimed.
 
 ## Controller update 0.9.1
 

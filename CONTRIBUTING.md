@@ -49,6 +49,17 @@ python tools/check_translations.py --strict  # как в CTest / as CTest runs i
 Translate the meaning, keep about the English length, keep every `%d` / `%s` in order, and don't build plurals with
 `%s` — write "Vehicles deleted: %d".
 
+### Другие языки / Other languages
+
+Любой другой язык — это файл `data/lang/<код>.json` (в игре `mods\WorkshopTrainer\lang`). Как его сделать — в
+`data/lang/README.txt`. Шаблоны со всеми текстами пересобираются командой `python tools/lang_tool.py template` (CTest
+`workshop-language-templates` падает, если они устарели); файл проверяется `python tools/lang_tool.py check uk.json`.
+
+Any other language is a file `data/lang/<code>.json` (in game: `mods\WorkshopTrainer\lang`); `data/lang/README.txt`
+explains the format. Regenerate the templates with `python tools/lang_tool.py template` after changing texts (CTest
+`workshop-language-templates` fails while they're stale), and check a file with `python tools/lang_tool.py check es.json`.
+A bundled translation needs its author's name in `author` and no lines left out for placeholders.
+
 ## Авторство / Credit
 
 Проект распространяется под GPL-3.0-or-later. Части, перенесённые из **worldsmith by worldsmithh**, сохраняют указание

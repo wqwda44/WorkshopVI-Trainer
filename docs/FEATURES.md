@@ -1,4 +1,4 @@
-# WorkshopVI Trainer features (1.0.1)
+# WorkshopVI Trainer features (1.0.2)
 
 Status of every requested feature. Badges: no badge = checked in game, **EXP** = native exists but arguments unconfirmed, **N/A** = no native in 1.0.2.1. See the [README](../README.md) for install and controls.
 
@@ -36,7 +36,7 @@ Since then: **Bodyguards** (0.6.0, no longer flee from a fight as of 0.6.6, neve
 (0.8.0, Vehicle Options: speed on screen in mph, km/h or m/s, peak speed, and a check against how far you actually moved), **Noclip** (0.8.0, Player: fly through everything on foot or in a vehicle, see-through, F11), **First Person** (0.9.0, Player: the game's own built-in first-person view, F5, optional in vehicles), **Loadouts** (0.9.0, Weapons: presets, your own and a builder for what you carry, swapped without drops), **Locations** (0.8.0: teleport to 1,414 named places, with search, nearest, regions, categories and interiors; 0.9.2: the hills, rivers and coast of the Nature places no longer drop you under the map), **Custom themes** (0.8.0: a `.ini` file in `themes\` themes the whole menu, colours, sizes, images, frame and effects; picked in Menu Settings > Accent Color), a **Cash** display (0.8.0, Player, EXP) and **Add Cash / Set Cash / Add BuckMe / Set BuckMe** (0.9.0, Player, EXP: cash up to the game's $20,000 pocket-cash limit, BuckMe up to $999,999,999, needs at least $1 in the wallet, the game's own display catches up after your next purchase), **Visuals** (0.8.0: ped and vehicle ESP filtered by type, distance and count, waypoint marker, crosshair, radar, info panel, colours by type, 0.9.0: **Game Minimap Blips** (EXP), the peds and vehicles around you as the game's own blips on its minimap, and Hide From Capture to keep it all off recordings), **larp (CNF) support** (0.8.1: a loader for larp's `bin` folder, larp's hotkeys, and PlayStation pads through larp's SDL), **larp-amd and Ocean Drive** (0.9.0, verified with the existing downloads), and a working **Clear Area** (0.9.0, World: with Clear What and Keep Area Clear). The old Ped & Clothing page is now **Peds**.
 
 
-## Added in 0.11 - 1.0.1
+## Added in 0.11 - 1.0.2
 
 Every item below is checked in game (1.0.1). Full details per version are in the [CHANGELOG](../CHANGELOG.md).
 
@@ -49,4 +49,6 @@ Every item below is checked in game (1.0.1). Full details per version are in the
 | Vehicles | My Garage (bring, copy, remove, make mine, make active, call as active), palette paint and random tuning, fuel, the game's nitrous, doors / windows / lights, autopilot, stunt tracker, fire trail, battering ram, car magnet, ejector seat, instant getaway |
 | World | Chaos & Fun (hurricane, Florida Man, meteor shower, black hole, earthquake, force field, road rage, zero-G zone, aggressive traffic, anyone can die), Challenges (survival waves, treasure hunt, speed bomb, bounty contracts), people around you (freeze, calm, angry...), spawn enemies, fan club, weather roulette, time-lapse, no rain, skip cutscenes / mission stage |
 | Teleport | Teleport forward / up, enter or bring the nearest vehicle |
-| Install | WorkshopVI-Setup.exe one-click installer (1.0.1) |
+| Install | WorkshopVI-Setup.exe one-click installer (1.0.1), uninstall (1.0.2), Check for updates: download, SHA256 check and install of the latest release (1.0.2) |
+| Languages | Extra menu languages from `lang\*.json` files, with templates, a checker and printf-safe loading; Ukrainian included (1.0.2) |
+| Updates | Settings > Updates: the trainer tells you when a newer version is out (1.0.2) |

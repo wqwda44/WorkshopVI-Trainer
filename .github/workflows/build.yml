@@ -25,7 +25,7 @@ jobs:
           New-Item -ItemType Directory -Path build/package/mods/WorkshopTrainer -Force
           Copy-Item build/Release/WorkshopTrainer.dll build/package/mods/WorkshopTrainer.asi
           Copy-Item build/Release/WorkshopVI-Setup.exe build/package/WorkshopVI-Setup.exe
-          foreach ($f in 'locations.txt','peds.txt','scenarios.txt','vehicles.txt','weapons.txt','themes') {
+          foreach ($f in 'locations.txt','peds.txt','scenarios.txt','vehicles.txt','weapons.txt','themes','lang') {
             Copy-Item "data/$f" build/package/mods/WorkshopTrainer -Recurse
           }
           Copy-Item README.md,CHANGELOG.md,THIRD-PARTY-NOTICES.md,NOTICE.md,LICENSE,Install.ps1 build/package

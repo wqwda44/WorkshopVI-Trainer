@@ -351,6 +351,7 @@ void uiMain() {
             drive::draw();
             performance::stamp(2);
             settingsm::tick(now);
+            updates::tick(now);
         }
         if(g_unloaded)inputgate::tick(false);
         WAIT(0);

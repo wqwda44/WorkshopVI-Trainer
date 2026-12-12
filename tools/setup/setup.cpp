@@ -5,6 +5,11 @@
 // ViceHook.dll is only replaced after asking; the same version already installed is only reinstalled after asking.
 // Uninstall moves the plugin into WorkshopTrainer-backups next to mods (so it can be put back), and ViceHook.dll and
 // the settings folder only when you say so. Russian or English, from the Windows UI language.
+//
+// Check for Updates asks GitHub for the latest release; when it's newer, it downloads the ZIP, checks its SHA256
+// against the release's SHA256SUMS, unpacks it to %TEMP%\WorkshopVI-update\<version> and starts that version's
+// installer. Install.ps1 leaves a copy of this program in <mods>\WorkshopTrainer, which starts in that update-only
+// mode (there's no Install.ps1 next to it). /update-test downloads the latest release even when it isn't newer.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -14,14 +19,24 @@
 #include <shobjidl.h>
 #include <tlhelp32.h>
 
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
+
+#include "../../src/version.h"
+#include "update_download.hpp"
+
+#define SETUP_WIDEN2(x) L##x
+#define SETUP_WIDEN(x) SETUP_WIDEN2(x)
+#define KEROSENE_VERSION_STRING_W SETUP_WIDEN(KEROSENE_VERSION_STRING)
 
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 namespace {
 
 bool g_ru = false;
+bool g_updateTest = false;  // /update-test: download the latest release even if it isn't newer
 const wchar_t* T(const wchar_t* ru, const wchar_t* en) { return g_ru ? ru : en; }
 
 std::wstring exeDir() {
@@ -236,6 +251,171 @@ int uninstall(const wchar_t* title, const std::wstring& mods) {
     return 0;
 }
 
+// ---- updates ----
+struct Job {
+    std::atomic<bool> done{false}, cancel{false}, ok{false};
+    std::atomic<uint64_t> got{0}, total{0};
+    std::string why;  // written by the worker before done
+};
+
+struct ProgressCtx {
+    std::shared_ptr<Job> job;
+    std::wstring text;
+    bool bar = false, finished = false;
+};
+
+HRESULT CALLBACK progressProc(HWND hwnd, UINT msg, WPARAM, LPARAM, LONG_PTR data) {
+    ProgressCtx* c = reinterpret_cast<ProgressCtx*>(data);
+    if (msg == TDN_CREATED) SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_MARQUEE, TRUE, 30);
+    if (msg != TDN_TIMER) return S_OK;
+    const uint64_t got = c->job->got, total = c->job->total;
+    if (total && !c->bar) {
+        c->bar = true;
+        SendMessageW(hwnd, TDM_SET_MARQUEE_PROGRESS_BAR, FALSE, 0);
+        SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_RANGE, 0, MAKELPARAM(0, 1000));
+    }
+    if (c->bar) {
+        SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_POS, WPARAM(total ? got * 1000 / total : 0), 0);
+        wchar_t buf[96];
+        swprintf_s(buf, L"%.1f / %.1f %s", double(got) / 1048576.0, double(total) / 1048576.0, T(L"МБ", L"MB"));
+        c->text = buf;
+        SendMessageW(hwnd, TDM_SET_ELEMENT_TEXT, TDE_CONTENT, LPARAM(c->text.c_str()));
+    }
+    if (c->job->done) {
+        c->finished = true;
+        SendMessageW(hwnd, TDM_CLICK_BUTTON, IDCANCEL, 0);
+    }
+    return S_OK;
+}
+
+// Runs `work` on another thread behind a dialog with a progress bar. false: the user cancelled (the worker is told
+// through job->cancel and left to finish on its own).
+bool runWithProgress(const wchar_t* title, const wchar_t* main, const std::shared_ptr<Job>& job, std::function<void(Job&)> work) {
+    std::thread worker([job, work] {
+        work(*job);
+        job->done = true;
+    });
+    ProgressCtx ctx{job};
+    TASKDIALOGCONFIG c{sizeof c};
+    c.dwFlags = TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_CALLBACK_TIMER | TDF_ALLOW_DIALOG_CANCELLATION;
+    c.pszWindowTitle = title;
+    c.pszMainIcon = TD_INFORMATION_ICON;
+    c.pszMainInstruction = main;
+    c.pszContent = L" ";
+    c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    c.pfCallback = progressProc;
+    c.lpCallbackData = reinterpret_cast<LONG_PTR>(&ctx);
+    TaskDialogIndirect(&c, nullptr, nullptr, nullptr);
+    if (!ctx.finished && !job->done) {
+        job->cancel = true;
+        worker.detach();
+        return false;
+    }
+    worker.join();
+    return true;
+}
+
+std::wstring mb(double bytes) {
+    wchar_t buf[32];
+    swprintf_s(buf, L"%.1f", bytes / 1048576.0);
+    return buf;
+}
+
+// Asks GitHub for the latest release; when it's newer, downloads, checks, unpacks and starts its installer.
+// Returns the exit code for wWinMain.
+int checkForUpdates(const wchar_t* title) {
+    namespace up = workshop::update;
+    const std::string agent = "WorkshopVI-Setup/" KEROSENE_VERSION_STRING;
+    auto rel = std::make_shared<up::Release>();
+    auto job = std::make_shared<Job>();
+    if (!runWithProgress(title, T(L"Проверяю GitHub…", L"Checking GitHub…"), job, [rel, agent](Job& j) {
+            std::string body;
+            j.ok = up::httpGet(up::latestApiUrl(), agent, &body, 2u << 20, &j.why) && up::readRelease(body, rel.get(), &j.why);
+        }))
+        return 1;
+    const std::wstring page = setupdl::widen(rel->page.empty() ? up::releasesPage() : rel->page);
+    if (!job->ok) {
+        message(title, T(L"Не удалось проверить обновления", L"Couldn't check for updates"),
+                setupdl::widen(job->why) + T(L"\n\nМожно скачать вручную: ", L"\n\nYou can download it by hand: ") + setupdl::widen(up::releasesPage()),
+                TD_WARNING_ICON);
+        return 1;
+    }
+    const up::Version mine = up::parseVersion(KEROSENE_VERSION_STRING);
+    const std::wstring latest = setupdl::widen(rel->version.text());
+    if (!g_updateTest && !up::newer(rel->version, mine)) {
+        message(title, T(L"Обновлений нет", L"No update"),
+                std::wstring(T(L"Последняя версия на GitHub — ", L"The latest version on GitHub is ")) + latest +
+                    T(L". У вас версия ", L". This is version ") + setupdl::widen(KEROSENE_VERSION_STRING) + L".",
+                TD_INFORMATION_ICON);
+        return 0;
+    }
+    if (rel->zipUrl.empty() || rel->sumsUrl.empty()) {
+        message(title, T(L"В релизе нет архива для установки", L"The release has no archive to install"),
+                std::wstring(T(L"Скачайте его вручную: ", L"Download it by hand: ")) + page, TD_WARNING_ICON);
+        return 1;
+    }
+    for (;;) {
+        const TASKDIALOG_BUTTON buttons[] = {{1, T(L"Скачать и установить", L"Download and install")},
+                                             {2, T(L"Что нового (GitHub)", L"What's new (GitHub)")}};
+        TASKDIALOGCONFIG c{sizeof c};
+        c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
+        c.pszWindowTitle = title;
+        c.pszMainIcon = TD_INFORMATION_ICON;
+        const std::wstring head = std::wstring(T(L"Вышла версия ", L"Version ")) + latest + T(L"", L" is out");
+        c.pszMainInstruction = head.c_str();
+        const std::wstring body = std::wstring(T(L"Скачать ", L"Download ")) + setupdl::widen(rel->zipName) +
+                                  (rel->zipSize > 0 ? L" (" + mb(rel->zipSize) + T(L" МБ)", L" MB)") : std::wstring()) +
+                                  T(L" с GitHub, сверить его SHA256 с файлом SHA256SUMS релиза и запустить установщик новой версии?\n\n"
+                                    L"Закройте игру до установки. Настройки, избранное и маршруты сохранятся.",
+                                    L" from GitHub, check its SHA256 against the release's SHA256SUMS and start the new version's installer?\n\n"
+                                    L"Close the game before installing. Settings, favorites and routes are kept.");
+        c.pszContent = body.c_str();
+        c.cButtons = 2;
+        c.pButtons = buttons;
+        c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+        int pressed = 0;
+        TaskDialogIndirect(&c, &pressed, nullptr, nullptr);
+        if (pressed == 2) { ShellExecuteW(nullptr, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL); continue; }
+        if (pressed != 1) return 1;
+        break;
+    }
+    wchar_t tmp[MAX_PATH + 1] = {};
+    GetTempPathW(MAX_PATH + 1, tmp);
+    const std::wstring root = std::wstring(tmp) + L"WorkshopVI-update";
+    const std::wstring dir = root + L"\\" + latest;
+    CreateDirectoryW(root.c_str(), nullptr);
+    auto zipPath = std::make_shared<std::wstring>();
+    auto dl = std::make_shared<Job>();
+    if (!runWithProgress(title, (std::wstring(T(L"Скачиваю ", L"Downloading ")) + latest + L"…").c_str(), dl, [rel, agent, root, zipPath](Job& j) {
+            j.ok = setupdl::downloadRelease(*rel, root, agent, &j.cancel, [&j](uint64_t got, uint64_t total) { j.got = got; j.total = total; },
+                                            zipPath.get(), &j.why);
+        }))
+        return 1;
+    if (!dl->ok) {
+        message(title, T(L"Не удалось скачать обновление", L"Couldn't download the update"),
+                setupdl::widen(dl->why) + T(L"\n\nНичего не установлено. Можно скачать вручную: ", L"\n\nNothing was installed. You can download it by hand: ") + page,
+                TD_ERROR_ICON);
+        return 1;
+    }
+    auto unpack = std::make_shared<Job>();
+    const std::wstring zip = *zipPath;
+    if (!runWithProgress(title, T(L"Распаковываю…", L"Unpacking…"), unpack, [zip, dir](Job& j) { j.ok = setupdl::expandZip(zip, dir, &j.why); }))
+        return 1;
+    const std::wstring next = dir + L"\\WorkshopVI-Setup.exe";
+    if (!unpack->ok || !exists(next) || !exists(dir + L"\\Install.ps1")) {
+        message(title, T(L"Не удалось распаковать обновление", L"Couldn't unpack the update"),
+                (unpack->ok ? std::wstring(T(L"В архиве нет установщика.", L"The archive has no installer.")) : setupdl::widen(unpack->why)) +
+                    T(L"\n\nАрхив: ", L"\n\nArchive: ") + zip,
+                TD_ERROR_ICON);
+        return 1;
+    }
+    if (reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", next.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL)) <= 32) {
+        message(title, T(L"Не удалось запустить установщик", L"Couldn't start the installer"), next, TD_ERROR_ICON);
+        return 1;
+    }
+    return 0;  // the new version's installer takes it from here
+}
+
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -243,15 +423,33 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     g_ru = lang == LANG_RUSSIAN || lang == LANG_UKRAINIAN || lang == LANG_BELARUSIAN || lang == LANG_KAZAK;
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    const wchar_t* title = L"WorkshopVI Trainer";
+    for (int i = 1; i < __argc; ++i)
+        if (!_wcsicmp(__wargv[i], L"/update-test")) g_updateTest = true;
+    const std::wstring titleText = L"WorkshopVI Trainer " KEROSENE_VERSION_STRING_W;
+    const wchar_t* title = titleText.c_str();
     const std::wstring dir = exeDir();
 
     if (!exists(dir + L"\\Install.ps1") || !exists(dir + L"\\mods\\WorkshopTrainer.asi")) {
-        message(title, T(L"Сначала распакуйте архив", L"Extract the archive first"),
-                T(L"Запустите WorkshopVI-Setup.exe из распакованной папки релиза: рядом с ним должны лежать Install.ps1 и папка mods.",
-                  L"Run WorkshopVI-Setup.exe from the extracted release folder: Install.ps1 and the mods folder must sit next to it."),
-                TD_ERROR_ICON);
-        return 1;
+        // The copy Install.ps1 leaves in <mods>\WorkshopTrainer (or a lone exe): it can only update.
+        const TASKDIALOG_BUTTON buttons[] = {{2001, T(L"Проверить обновления", L"Check for updates")}};
+        TASKDIALOGCONFIG c{sizeof c};
+        c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
+        c.pszWindowTitle = title;
+        c.pszMainIcon = TD_INFORMATION_ICON;
+        c.pszMainInstruction = T(L"Обновление трейнера", L"Trainer update");
+        c.pszContent = T(L"Проверю GitHub и, если вышла новая версия, скачаю её, сверю контрольную сумму и запущу её установщик.",
+                         L"I'll check GitHub and, if a new version is out, download it, check its checksum and start its installer.");
+        c.pszFooterIcon = TD_INFORMATION_ICON;
+        c.pszFooter = T(L"Установить без интернета: распакуйте ZIP релиза и запустите WorkshopVI-Setup.exe оттуда.",
+                        L"To install without internet: extract the release ZIP and run WorkshopVI-Setup.exe from there.");
+        c.cButtons = 1;
+        c.pButtons = buttons;
+        c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+        int pressed = 0;
+        TaskDialogIndirect(&c, &pressed, nullptr, nullptr);
+        const int r = pressed == 2001 ? checkForUpdates(title) : 1;
+        CoUninitialize();
+        return r;
     }
     for (;;) {
         const std::wstring game = runningGame();
@@ -267,7 +465,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     std::vector<TASKDIALOG_BUTTON> radios;
     for (size_t i = 0; i < found.size(); ++i) radios.push_back({int(100 + i), found[i].label.c_str()});
     radios.push_back({99, T(L"Другая папка…", L"Another folder…")});
-    const TASKDIALOG_BUTTON buttons[] = {{IDOK, T(L"Установить / обновить", L"Install / update")}, {2000, T(L"Удалить", L"Uninstall")}};
+    const TASKDIALOG_BUTTON buttons[] = {{IDOK, T(L"Установить / обновить", L"Install / update")}, {2000, T(L"Удалить", L"Uninstall")},
+                                         {2001, T(L"Проверить обновления", L"Check for updates")}};
 
     TASKDIALOGCONFIG c{sizeof c};
     c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
@@ -282,13 +481,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     c.cRadioButtons = UINT(radios.size());
     c.pRadioButtons = radios.data();
     c.nDefaultRadioButton = radios.front().nButtonID;
-    c.cButtons = 2;
+    c.cButtons = 3;
     c.pButtons = buttons;
     c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
     c.pszFooterIcon = TD_INFORMATION_ICON;
     c.pszFooter = T(L"Игра 1.0.2.1 · сюжетный режим · t.me/WorkshopVI", L"Game 1.0.2.1 · story mode · t.me/WorkshopVI");
     int pressed = 0, radio = 0;
-    if (FAILED(TaskDialogIndirect(&c, &pressed, &radio, nullptr)) || (pressed != IDOK && pressed != 2000)) return 1;
+    if (FAILED(TaskDialogIndirect(&c, &pressed, &radio, nullptr)) || (pressed != IDOK && pressed != 2000 && pressed != 2001)) return 1;
+    if (pressed == 2001) {
+        const int r = checkForUpdates(title);
+        CoUninitialize();
+        return r;
+    }
 
     std::wstring mods = radio >= 100 ? found[size_t(radio - 100)].mods : pickFolder(nullptr);
     if (mods.empty()) return 1;

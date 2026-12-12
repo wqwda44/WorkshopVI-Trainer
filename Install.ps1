@@ -47,12 +47,26 @@ try {
     $dataTarget = Join-Path $targetMods 'WorkshopTrainer'
     New-Item -ItemType Directory -Path $dataTarget -Force | Out-Null
     # Catalogues and bundled appearance assets only. Preserve all existing data and settings.
+    # The bundled language files and their templates (lang\) are the package's own: they are updated, the old copy
+    # going to the backup; your own translation files there are never touched.
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $packageMods 'WorkshopTrainer') -Recurse -File) {
         $relative = $file.FullName.Substring((Join-Path $packageMods 'WorkshopTrainer').Length).TrimStart('\')
         $destination = Join-Path $dataTarget $relative
-        if (Test-Path -LiteralPath $destination) { continue }
+        $bundledLang = $relative.StartsWith('lang\', [StringComparison]::OrdinalIgnoreCase)
+        if (Test-Path -LiteralPath $destination) {
+            if (!$bundledLang) { continue }
+            if ((Get-FileHash -LiteralPath $destination).Hash -eq (Get-FileHash -LiteralPath $file.FullName).Hash) { continue }
+            $saved = Join-Path (Join-Path $backup 'WorkshopTrainer') $relative
+            New-Item -ItemType Directory -Path (Split-Path -Parent $saved) -Force | Out-Null
+            Copy-Item -LiteralPath $destination -Destination $saved
+        }
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
-        Copy-Item -LiteralPath $file.FullName -Destination $destination
+        Copy-Item -LiteralPath $file.FullName -Destination $destination -Force
+    }
+    # A copy of the installer stays with the trainer: started from there, it checks GitHub for updates.
+    $setup = Join-Path $PSScriptRoot 'WorkshopVI-Setup.exe'
+    if (Test-Path -LiteralPath $setup -PathType Leaf) {
+        Copy-Item -LiteralPath $setup -Destination (Join-Path $dataTarget 'WorkshopVI-Setup.exe') -Force
     }
 } catch {
     $failure = $_

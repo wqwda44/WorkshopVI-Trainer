@@ -17,7 +17,7 @@
 </p>
 
 > [!NOTE]
-> **1.0.1** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
+> **1.0.2** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
 > checked in game. The menu is fully in Russian and English and your preferences and presets are kept between
 > sessions. Back up your save before using My Garage, the active car or the body editor: they change records in it.
 > The easiest install is `WorkshopVI-Setup.exe` in the archive.
@@ -57,6 +57,10 @@ Every section is reached from one place. **Search Commands** finds anything by n
 > `Get-FileHash WorkshopVI-Trainer-*.zip` must match.
 
 The installer also has **Uninstall**: the plugin goes to a backup, ViceHook and your settings only if you choose so.
+
+**Updates.** Once per game start the trainer asks GitHub whether a newer version is out and tells you in game (switch it off in *Settings > Updates*; nothing about you is sent). To update, close the game, run `WorkshopVI-Setup.exe` from `mods\WorkshopTrainer` (the installer leaves a copy there) and press **Check for updates**: it downloads the archive from GitHub, checks its SHA256 against the release's SHA256SUMS and starts the new version's installer.
+
+**Your language.** Besides Russian and English, the menu reads translations from `mods\WorkshopTrainer\lang\*.json`; Ukrainian ships with it. The templates and instructions are in that folder (`README.txt`); check a file with `python tools/lang_tool.py check es.json`. Send a finished translation to [WorkshopVI](https://t.me/WorkshopVI) or as a pull request and it ships with the trainer.
 
 By hand, with PowerShell:
 

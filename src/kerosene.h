@@ -204,6 +204,13 @@ bool outfitVariant(uint64_t key, int dir, uint64_t* out, std::string* outName);
 std::string nameOf(uint64_t key);  // model name if it's in the lists, else "0x..."
 }  // namespace peds
 // Extra abilities, vehicle extras / autopilot and Chaos & Fun (workshop_extras.cpp, 0.11.0).
+// Settings > Updates (workshop_updates.cpp): asks GitHub for the latest release on its own thread, once a game start.
+namespace updates {
+extern bool enabled;  // Check for Updates; saved by settings.cpp
+int buildMenu();
+void tick(double now);
+}
+
 namespace extras {
 void playerRows(int menu);     // appended to Abilities & Movement
 int buildVehicleExtras();      // Vehicles > Doors, Lights & Autopilot

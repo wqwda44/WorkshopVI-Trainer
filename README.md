@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases"><img alt="Версия 1.0.1" src="https://img.shields.io/badge/версия-1.0.1-FF4FA3?style=for-the-badge&amp;labelColor=170F2C"></a>
+  <a href="https://github.com/wqwda44/WorkshopVI-Trainer/releases"><img alt="Версия 1.0.2" src="https://img.shields.io/badge/версия-1.0.2-FF4FA3?style=for-the-badge&amp;labelColor=170F2C"></a>
   <img alt="Игра 1.0.2.1" src="https://img.shields.io/badge/игра-1.0.2.1-35E8F0?style=for-the-badge&amp;labelColor=170F2C">
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-A98BFF?style=for-the-badge&amp;labelColor=170F2C">
   <img alt="RU / EN" src="https://img.shields.io/badge/языки-RU%20%2F%20EN-FFC46B?style=for-the-badge&amp;labelColor=170F2C">
@@ -27,7 +27,7 @@
 </p>
 
 > [!NOTE]
-> **1.0.1** — игра **1.0.2.1**, Windows x64. Сборка Release и все автоматические тесты прошли, все разделы проверены в игре. Меню полностью на русском и английском, настройки и пресеты сохраняются между запусками. Перед гаражом, активной машиной и телосложением сделай копию сохранения: они меняют записи в нём. Самый простой способ установки — `WorkshopVI-Setup.exe` в архиве.
+> **1.0.2** — игра **1.0.2.1**, Windows x64. Сборка Release и все автоматические тесты прошли, все разделы проверены в игре. Меню на русском и английском, плюс любые языки из файлов перевода; трейнер сам сообщает о новой версии, а установщик скачивает и ставит её. Настройки и пресеты сохраняются между запусками. Перед гаражом, активной машиной и телосложением сделай копию сохранения: они меняют записи в нём. Самый простой способ установки — `WorkshopVI-Setup.exe` в архиве.
 
 ---
 
@@ -86,6 +86,10 @@
 > `Get-FileHash WorkshopVI-Trainer-*.zip` должен совпасть с суммой в нём.
 
 В установщике же есть **«Удалить трейнер»**: он убирает плагин в резервную копию, а ViceHook и твои настройки — только если ты сам выберешь.
+
+**Обновление.** Раз за запуск игры трейнер спрашивает у GitHub, не вышла ли новая версия, и пишет об этом в игре (выключается в *Настройки → Обновления*; на GitHub ничего о тебе не отправляется). Чтобы обновиться, закрой игру и запусти `WorkshopVI-Setup.exe` из папки `mods\WorkshopTrainer` — установщик кладёт туда свою копию — и нажми **«Проверить обновления»**: он скачает архив с GitHub, сверит его SHA256 с файлом SHA256SUMS релиза и запустит установщик новой версии.
+
+**Свой язык.** Кроме русского и английского, меню берёт переводы из `mods\WorkshopTrainer\lang\*.json`; в комплекте уже есть **українська**. Шаблоны и инструкция лежат там же (`README.txt`), проверка файла — `python tools/lang_tool.py check uk.json`. Готовый перевод присылай в [WorkshopVI](https://t.me/WorkshopVI) или пулл-реквестом — он войдёт в трейнер.
 
 Вручную через PowerShell:
 
