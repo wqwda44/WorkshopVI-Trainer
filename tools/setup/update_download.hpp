@@ -6,6 +6,7 @@
 #include <bcrypt.h>
 
 #include <atomic>
+#include <vector>
 #include <cstdio>
 #include <string>
 
@@ -131,6 +132,38 @@ inline bool expandZip(const std::wstring& zip, const std::wstring& dest, std::st
     CloseHandle(pi.hThread);
     if (code != 0) { *why = "unpacking the archive failed"; return false; }
     return true;
+}
+
+// The version of a WorkshopTrainer plugin file: its version resource (1.0.3 and later), else the
+// "WorkshopVI-Trainer/x.y.z" the update check carries (1.0.2), else not ok (older, or no plugin).
+inline workshop::update::Version pluginVersion(const std::wstring& entry) {
+    namespace up = workshop::update;
+    DWORD ignored = 0;
+    const DWORD size = GetFileVersionInfoSizeW(entry.c_str(), &ignored);
+    if (size) {
+        std::vector<char> info(size);
+        VS_FIXEDFILEINFO* fixed = nullptr;
+        UINT len = 0;
+        if (GetFileVersionInfoW(entry.c_str(), 0, size, info.data()) &&
+            VerQueryValueW(info.data(), L"\\", reinterpret_cast<void**>(&fixed), &len) && fixed && len) {
+            up::Version v;
+            v.major = int(HIWORD(fixed->dwFileVersionMS));
+            v.minor = int(LOWORD(fixed->dwFileVersionMS));
+            v.patch = int(HIWORD(fixed->dwFileVersionLS));
+            v.ok = true;
+            return v;
+        }
+    }
+    FILE* f = nullptr;
+    if (_wfopen_s(&f, entry.c_str(), L"rb") != 0 || !f) return {};
+    std::string bytes;
+    char buf[1 << 16];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0 && bytes.size() < (64u << 20)) bytes.append(buf, n);
+    fclose(f);
+    const std::string marker = "WorkshopVI-Trainer/";
+    const size_t at = bytes.find(marker);
+    return at == std::string::npos ? up::Version{} : up::parseVersion(std::string_view(bytes).substr(at + marker.size(), 16));
 }
 
 }  // namespace setupdl

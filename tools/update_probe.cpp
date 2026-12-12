@@ -11,6 +11,11 @@
 int wmain(int argc, wchar_t** argv) {
     namespace up = workshop::update;
     const std::string agent = "WorkshopVI-UpdateProbe/" KEROSENE_PROBE_VERSION;
+    if (argc >= 3 && std::wstring(argv[1]) == L"--plugin") {  // the version Setup reads from a plugin file
+        const up::Version v = setupdl::pluginVersion(argv[2]);
+        std::printf("plugin version: %s\n", v.ok ? v.text().c_str() : "unknown (older than 1.0.2)");
+        return 0;
+    }
     if (argc >= 5 && std::wstring(argv[1]) == L"--verify") {
         std::string sums, why;
         FILE* f = nullptr;

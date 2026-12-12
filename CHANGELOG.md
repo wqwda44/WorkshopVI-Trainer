@@ -1,5 +1,12 @@
 # Kerosene changelog
 
+## Unreleased
+
+- **Fix: the Setup copy in `mods\WorkshopTrainer` compared GitHub with its own version, not the installed plugin's**, so
+  with an older plugin put back over a newer install it said "no update". It now reads the installed plugin's version
+  (its new version resource, or the update-check marker of 1.0.2; a plugin with neither counts as older and is offered
+  the update). `WorkshopTrainer.dll` now carries a standard version resource.
+
 ## Workshop Trainer 1.0.2 (2026-12-11)
 
 - **Languages from files:** every `mods\WorkshopTrainer\lang\*.json` is a language in Settings > Language, next to

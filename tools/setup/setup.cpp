@@ -252,6 +252,12 @@ int uninstall(const wchar_t* title, const std::wstring& mods) {
 }
 
 // ---- updates ----
+// The version of the plugin installed in `mods` (see setupdl::pluginVersion).
+workshop::update::Version installedVersion(const std::wstring& mods) {
+    const std::wstring entry = installedEntry(mods);
+    return entry.empty() ? workshop::update::Version{} : setupdl::pluginVersion(entry);
+}
+
 struct Job {
     std::atomic<bool> done{false}, cancel{false}, ok{false};
     std::atomic<uint64_t> got{0}, total{0};
@@ -323,7 +329,9 @@ std::wstring mb(double bytes) {
 
 // Asks GitHub for the latest release; when it's newer, downloads, checks, unpacks and starts its installer.
 // Returns the exit code for wWinMain.
-int checkForUpdates(const wchar_t* title) {
+// `mods`: where the plugin is installed (the copy in <mods>\WorkshopTrainer): it's compared with that plugin's
+// version. Empty (the release folder): with this package's version.
+int checkForUpdates(const wchar_t* title, const std::wstring& mods = {}) {
     namespace up = workshop::update;
     const std::string agent = "WorkshopVI-Setup/" KEROSENE_VERSION_STRING;
     auto rel = std::make_shared<up::Release>();
@@ -340,12 +348,18 @@ int checkForUpdates(const wchar_t* title) {
                 TD_WARNING_ICON);
         return 1;
     }
-    const up::Version mine = up::parseVersion(KEROSENE_VERSION_STRING);
+    up::Version mine = up::parseVersion(KEROSENE_VERSION_STRING);
+    std::wstring mineText = setupdl::widen(mine.text());
+    if (!mods.empty()) {
+        mine = installedVersion(mods);
+        mineText = mine.ok ? setupdl::widen(mine.text()) : std::wstring(T(L"старая (до 1.0.2)", L"an old one (before 1.0.2)"));
+        if (!mine.ok) mine = up::Version{0, 0, 0, true};
+    }
     const std::wstring latest = setupdl::widen(rel->version.text());
     if (!g_updateTest && !up::newer(rel->version, mine)) {
         message(title, T(L"Обновлений нет", L"No update"),
                 std::wstring(T(L"Последняя версия на GitHub — ", L"The latest version on GitHub is ")) + latest +
-                    T(L". У вас версия ", L". This is version ") + setupdl::widen(KEROSENE_VERSION_STRING) + L".",
+                    T(L". У вас стоит ", L". You have ") + mineText + L".",
                 TD_INFORMATION_ICON);
         return 0;
     }
@@ -447,7 +461,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
         int pressed = 0;
         TaskDialogIndirect(&c, &pressed, nullptr, nullptr);
-        const int r = pressed == 2001 ? checkForUpdates(title) : 1;
+        const std::wstring here = dir.substr(0, dir.find_last_of(L"\\/"));  // <mods>\WorkshopTrainer -> <mods>
+        const int r = pressed == 2001 ? checkForUpdates(title, installedEntry(here).empty() ? std::wstring() : here) : 1;
         CoUninitialize();
         return r;
     }
