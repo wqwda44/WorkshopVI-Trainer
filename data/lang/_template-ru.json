@@ -800,6 +800,7 @@
     "the live connection dropped": "соединение с эфиром оборвалось",
     "TikTok closed the live connection (the stream may have ended)": "TikTok закрыл соединение (возможно, эфир закончился)",
     "a message was too large": "слишком большое сообщение",
+    "Stream mode hit an error and is paused until the game restarts (details in the log)": "В режиме эфира произошла ошибка, он на паузе до перезапуска игры (подробности в логе)",
     "Vehicles exploded": "Взорвано машин",
     "Vehicles launched": "Подброшено машин",
     "Vehicles with burst tyres": "Машин с пробитыми шинами",

@@ -18,6 +18,10 @@
     Euler Stream (free by room id), then TikTok's push server over WebSocket, with heartbeats, acks and reconnects
     (protocol from TikTok-Live-Connector; no code copied). It runs on a thread of its own; checked for 10 minutes on
     a public live stream (chat, likes, follows, shares). `workshop-tiktok-probe` runs it from a console.
+- Stream mode fix (found in the first in-game test): a big gift could pick a toggle whose menu row this build marks
+  N/A, fall back to its search-result copy (an action row, no switch) and read through a null pointer, which took
+  the trainer down. Rows are now matched by kind; an effect that can't run gives way to another of its tier; and a
+  fault inside stream mode now only pauses stream mode (logged), the rest of the trainer keeps running.
 - **Vodka** (AmericasLauncher) is a known runner: the trainer keeps clear of its F5, F6, F8 and F10 (menu F3, clean
   mode F9, ghost F4, noclip F11, first person F12), and Setup finds its `mods` folder next to `vodka.exe`.
 - Tests: `workshop-live-rules` (tiers, chat commands in three languages, the line, votes, picking) and

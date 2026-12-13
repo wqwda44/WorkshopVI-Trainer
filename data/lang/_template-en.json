@@ -800,6 +800,7 @@
     "the live connection dropped": "the live connection dropped",
     "TikTok closed the live connection (the stream may have ended)": "TikTok closed the live connection (the stream may have ended)",
     "a message was too large": "a message was too large",
+    "Stream mode hit an error and is paused until the game restarts (details in the log)": "Stream mode hit an error and is paused until the game restarts (details in the log)",
     "Vehicles exploded": "Vehicles exploded",
     "Vehicles launched": "Vehicles launched",
     "Vehicles with burst tyres": "Vehicles with burst tyres",

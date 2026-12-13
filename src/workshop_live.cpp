@@ -95,13 +95,16 @@ void line(const std::string& s) {
     while (g_lines.size() > 4) g_lines.pop_front();
 }
 
-// The menu row an effect runs: the original (not a Favorites or Quick Actions copy), not marked N/A.
-ui::Item* rowOf(const char* label) {
+// The menu row an effect runs: of the right kind (a toggle with its switch for a toggle, an action with its
+// function for an action), the original rather than a Favorites / Quick Actions / search copy, not marked N/A.
+// The kind matters: a copy of a toggle in search results is an action row with the same label and no switch, and
+// taking it for the toggle read through a null pointer (1.1.0, the first Big Gift test).
+ui::Item* rowOf(const char* label, bool toggle) {
     ui::Item* copy = nullptr;
     for (int m = 0; m < ui::menuCount(); ++m)
         for (ui::Item& it : ui::get(m).items) {
             if (it.label != label || it.badge == ui::Badge::NA) continue;
-            if (it.type == ui::Type::Toggle ? it.b == nullptr : !it.fn) continue;
+            if (toggle ? (it.type != ui::Type::Toggle || !it.b) : (it.type != ui::Type::Action || !it.fn)) continue;
             if (it.originMenu < 0) return &it;
             if (!copy) copy = &it;
         }
@@ -117,9 +120,10 @@ int runningTimed() {
 // Starts one effect for `seconds` (a toggle's own length when 0). false if the menu row isn't there.
 bool startEffect(int e, int seconds, double now) {
     const lv::Effect& fx = lv::kEffects[e];
-    ui::Item* row = rowOf(fx.label);
+    ui::Item* row = rowOf(fx.label, fx.toggle);
     if (!row) { util::log("live: no usable menu row for %s", fx.label); return false; }
     if (!fx.toggle) {
+        if (!row->fn) return false;
         row->fn();
         g_active.push_back({e, now + 4.0, false});  // shown for a moment
         return true;
@@ -127,6 +131,7 @@ bool startEffect(int e, int seconds, double now) {
     const int len = seconds > 0 ? seconds : fx.seconds;
     for (Active& a : g_active)
         if (a.effect == e && a.owned) { a.until = std::max(a.until, now + len); return true; }  // already ours: longer
+    if (!row->b) return false;
     if (*row->b) {  // you had it on yourself: leave it to you
         g_active.push_back({e, now + 4.0, false});
         return true;
@@ -140,7 +145,7 @@ bool startEffect(int e, int seconds, double now) {
 
 void endEffect(const Active& a) {
     if (!a.owned) return;
-    ui::Item* row = rowOf(lv::kEffects[a.effect].label);
+    ui::Item* row = rowOf(lv::kEffects[a.effect].label, true);
     if (!row || !row->b || !*row->b) return;
     *row->b = false;
     if (row->fn) row->fn();
@@ -156,14 +161,19 @@ void startJob(const lv::Job& j, double now) {
     const bool inVehicle = game::vehicle().valid();
     int e = j.effect;
     if (e >= 0 && lv::kEffects[e].needsVehicle && !inVehicle) e = -1;
-    if (e < 0) e = lv::pickEffect(j.tier, inVehicle, g_recent, g_rng);
-    if (e < 0) return;
     bool ok = false;
-    if (std::string_view(lv::kEffects[e].id) == "mega") {
-        for (const char* part : lv::kMegaParts) ok |= startEffect(lv::effectIndex(part), lv::kEffects[e].seconds, now);
-        if (ok) g_active.push_back({e, now + lv::kEffects[e].seconds, false});
-    } else {
-        ok = startEffect(e, 0, now);
+    std::deque<int> tried = g_recent;
+    // An effect this game build can't run (its row is N/A) gives way to another of the same tier: the gift still counts.
+    for (int attempt = 0; attempt < 4 && !ok; ++attempt) {
+        if (e < 0) e = lv::pickEffect(j.tier, inVehicle, tried, g_rng);
+        if (e < 0) return;
+        if (std::string_view(lv::kEffects[e].id) == "mega") {
+            for (const char* part : lv::kMegaParts) ok |= startEffect(lv::effectIndex(part), lv::kEffects[e].seconds, now);
+            if (ok) g_active.push_back({e, now + lv::kEffects[e].seconds, false});
+        } else {
+            ok = startEffect(e, 0, now);
+        }
+        if (!ok) { tried.push_back(e); e = -1; }
     }
     if (!ok) return;
     g_recent.push_back(e);
@@ -232,7 +242,33 @@ void test(int tier, const char* what) {
 }
 }  // namespace
 
+namespace {
+bool g_faulted = false;
+void tickBody(double now);
+// SEH around the frame's work: a fault in an effect (a menu row behaving unexpectedly) pauses stream mode and is
+// logged, instead of taking the whole trainer down. No C++ objects here (__try needs a function without unwinding).
+bool guardedTick(double now) {
+    __try {
+        tickBody(now);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+}  // namespace
+
 void tick(double now) {
+    if (g_faulted) return;
+    if (!guardedTick(now)) {
+        g_faulted = true;
+        g_paused = true;
+        util::log("live: an effect faulted; stream mode is paused until the game restarts");
+        util::notify("Stream mode hit an error and is paused until the game restarts (details in the log)");
+    }
+}
+
+namespace {
+void tickBody(double now) {
     for (const lv::Event& e : g_inbox.take()) take(e, now);
     if (g_on && !g_handle.empty() && !g_running) startClient();
     if (!g_on && g_running) stopClient();
@@ -259,6 +295,8 @@ void tick(double now) {
     lv::Job j;
     if (g_sched.next(now, runningTimed(), &j)) startJob(j, now);
 }
+
+}  // namespace
 
 std::vector<std::pair<std::string, uint32_t>> panelRows(double now) {
     std::vector<std::pair<std::string, uint32_t>> rows;

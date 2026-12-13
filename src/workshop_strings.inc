@@ -642,6 +642,7 @@
 {"the live connection dropped", "соединение с эфиром оборвалось"},
 {"TikTok closed the live connection (the stream may have ended)", "TikTok закрыл соединение (возможно, эфир закончился)"},
 {"a message was too large", "слишком большое сообщение"},
+{"Stream mode hit an error and is paused until the game restarts (details in the log)", "В режиме эфира произошла ошибка, он на паузе до перезапуска игры (подробности в логе)"},
 {"Vehicles exploded", "Взорвано машин"}, {"Vehicles launched", "Подброшено машин"}, {"Vehicles with burst tyres", "Машин с пробитыми шинами"}, {"Alarms", "Сигнализаций"}, {"Peds set on fire", "Подожжено людей"}, {"Peds killed", "Убито людей"},
 {"Minimum Speed", "Минимальная скорость"}, {"Below this for a second, the bomb goes off.", "Если продержаться ниже секунду, бомба взорвётся."},
 {"Best Bomb Time", "Рекорд с бомбой"}, {"Your longest survival with an armed bomb this session.", "Самое долгое время с активной бомбой за сессию."},
