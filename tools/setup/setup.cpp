@@ -399,7 +399,8 @@ int countFiles(const std::wstring& dir) {
 }
 
 int previewCount(const std::wstring& mods) {
-    return countFiles(mods + L"\\WorkshopTrainer\\previews\\vehicles") + countFiles(mods + L"\\WorkshopTrainer\\previews\\weapons");
+    return countFiles(mods + L"\\WorkshopTrainer\\previews\\vehicles") + countFiles(mods + L"\\WorkshopTrainer\\previews\\weapons") +
+           countFiles(mods + L"\\WorkshopTrainer\\previews\\peds");
 }
 
 // Runs the bundled vicerpf thumbs into <mods>\WorkshopTrainer\previews, with a progress bar. Returns a line for the
@@ -423,11 +424,12 @@ std::wstring makePreviews(const wchar_t* title, const std::wstring& dir, const s
     CreateDirectoryW((mods + L"\\WorkshopTrainer").c_str(), nullptr);
     std::wstring cmd = L"\"" + tool + L"\\vicerpf.exe\" thumbs --game \"" + game + L"\" --vehicles \"" + tool + L"\\vehicles.txt\" --weapons \"" + tool +
                        L"\\weapons.txt\" --out \"" + out + L"\"";
+    if (exists(tool + L"\\peds.txt")) cmd += L" --peds \"" + tool + L"\\peds.txt\"";
     if (force) cmd += L" --force";
     auto job = std::make_shared<Job>();
     job->items = true;
     auto made = std::make_shared<std::string>();
-    const bool finished = runWithProgress(title, T(L"Рисую картинки машин и оружия из файлов игры…", L"Drawing vehicle and weapon pictures from the game files…"),
+    const bool finished = runWithProgress(title, T(L"Рисую картинки машин, оружия и персонажей из файлов игры (несколько минут)…", L"Drawing vehicle, weapon and character pictures from the game files (a few minutes)…"),
                                           job, [cmd, tool, made](Job& j) {
         SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
         HANDLE rd = nullptr, wr = nullptr;
@@ -476,7 +478,7 @@ std::wstring makePreviews(const wchar_t* title, const std::wstring& dir, const s
     const int have = previewCount(mods);
     if (!job->ok && have == 0) return T(L"Картинки меню не получились (файлы игры не прочитались).", L"Menu pictures failed (the game files couldn't be read).");
     wchar_t text[160];
-    swprintf_s(text, T(L"Картинки меню готовы: %d (машины и оружие, из ваших файлов игры).", L"Menu pictures ready: %d (vehicles and weapons, from your game files)."), have);
+    swprintf_s(text, T(L"Картинки меню готовы: %d (машины, оружие и персонажи, из ваших файлов игры).", L"Menu pictures ready: %d (vehicles, weapons and characters, from your game files)."), have);
     return text;
 }
 
@@ -703,7 +705,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
-    const std::wstring pictures = previewCount(mods) >= 400 ? std::wstring() : makePreviews(title, dir, mods, false);
+    const std::wstring pictures = previewCount(mods) >= 2500 ? std::wstring() : makePreviews(title, dir, mods, false);
     const TASKDIALOG_BUTTON done[] = {{1000, T(L"Открыть папку mods", L"Open the mods folder")}, {IDOK, T(L"Готово", L"Done")}};
     TASKDIALOGCONFIG d{sizeof d};
     d.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;

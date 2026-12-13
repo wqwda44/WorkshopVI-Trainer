@@ -43,7 +43,12 @@
   AmericasLauncher's config.json, the folder above mods, or asks) and in about a minute draws all 327 vehicles and
   decodes all 95 weapon icons into `mods\WorkshopTrainer\previews`; **Make menu pictures** in Setup draws them again.
   The vehicles are now in colour: each part tinted with its own texture's colour, the body in one of ten real car
-  colours. It runs the bundled vicerpf (MIT) with WorkshopVI's `thumbs` command (`patches/vicerpf-thumbs.patch`). The
+  colours, drawn with a depth buffer (no speckle where layers meet). **Characters too** (2,196 of the Peds menu's
+  2,319): each one is assembled from its MetaPed kit (body, head, first top, jacket, bottom or dress, shoes; a woman
+  without a top in her kit's first choices gets its swimwear), drawn from the front with skin by the tone its head is
+  named with and clothes from palettes (MetaPed clothes are tinted at run time; uniforms in navy). The part list is
+  `tools/previews/peds.txt` (names and hashes only), made by `tools/previews/make_ped_list.py`. Animals and a few
+  special models (mannequin, aliens) have no kit and no picture. Drawing everything takes about three minutes. It runs the bundled vicerpf (MIT) with WorkshopVI's `thumbs` command (`patches/vicerpf-thumbs.patch`). The
   menu says how to make them when a picture is missing.
 - **Silent Siren** (Vehicles > Doors, Windows & Lights, EXP): emergency vehicles flash their lights with the siren sound muted.
 - **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more

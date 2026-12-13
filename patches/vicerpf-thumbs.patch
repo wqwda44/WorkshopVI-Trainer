@@ -12,7 +12,7 @@ index 05191ba..04ebf60 100644
          n.glb += 1;
      } else if data.starts_with(b"ADAT") {
 diff --git a/src/main.rs b/src/main.rs
-index 47413aa..f88064c 100644
+index 47413aa..639993c 100644
 --- a/src/main.rs
 +++ b/src/main.rs
 @@ -19,6 +19,7 @@ mod psin;
@@ -23,7 +23,7 @@ index 47413aa..f88064c 100644
  mod texture;
  mod tui;
  mod unconvert;
-@@ -79,6 +80,24 @@ enum Cmd {
+@@ -79,6 +80,27 @@ enum Cmd {
          #[arg(long)]
          dds: bool,
      },
@@ -38,6 +38,9 @@ index 47413aa..f88064c 100644
 +        /// Lines of `weapon hash|texture name64`, both hex
 +        #[arg(long)]
 +        weapons: PathBuf,
++        /// Lines of `ped|part path;part path...` (MetaPed kit parts)
++        #[arg(long)]
++        peds: Option<PathBuf>,
 +        /// The previews folder (vehicles/ and weapons/ are made in it)
 +        #[arg(short, long)]
 +        out: PathBuf,
@@ -48,7 +51,7 @@ index 47413aa..f88064c 100644
      /// Write an archive's header and table of contents, decrypted, to standard output (for a hex
      /// editor: docs/rpf9.hexpat is an ImHex pattern for it)
      Toc { path: String },
-@@ -443,6 +462,7 @@ fn run(cli: Cli) -> Result<()> {
+@@ -443,6 +465,7 @@ fn run(cli: Cli) -> Result<()> {
      }
      let start = match &cli.cmd {
          Cmd::Info { path } | Cmd::Toc { path } | Cmd::Convert { path, .. } | Cmd::Ls { path, .. } | Cmd::Cat { path, .. } | Cmd::Extract { path, .. } => split(path)?.0,
@@ -56,20 +59,20 @@ index 47413aa..f88064c 100644
          Cmd::Find { dir, .. } | Cmd::Index { dir } | Cmd::Refs { dir, .. } | Cmd::Gui { dir, .. } | Cmd::Mount { dir, .. } | Cmd::Mcp { dir } | Cmd::Names { cmd: NamesCmd::Build { dir, .. } | NamesCmd::Stats { dir } } => dir.clone(),
          Cmd::Mod { cmd: ModCmd::Pack { game, .. } | ModCmd::Install { game, .. } | ModCmd::Uninstall { game, .. } | ModCmd::Order { game, .. } | ModCmd::Redeploy { game, .. } | ModCmd::Check { game, .. } | ModCmd::Reads { game, .. } | ModCmd::Live { game, .. } } => game.clone(),
          Cmd::Mod { cmd: ModCmd::Init { .. } | ModCmd::List { .. } } | Cmd::Hash { .. } | Cmd::Whatis { .. } | Cmd::Names { cmd: NamesCmd::Export { .. } } => unreachable!(),
-@@ -461,6 +481,7 @@ fn run(cli: Cli) -> Result<()> {
+@@ -461,6 +484,7 @@ fn run(cli: Cli) -> Result<()> {
              ctx.ls(&a, recursive, long, &mut std::io::stdout().lock())
          }
          Cmd::Convert { path, out, recursive, dds } => convert::run(&ctx, &exe_path, &path, &out, recursive, dds),
-+        Cmd::Thumbs { game, vehicles, weapons, out, force } => thumbs::run(&ctx, &game, &vehicles, &weapons, &out, force),
++        Cmd::Thumbs { game, vehicles, weapons, peds, out, force } => thumbs::run(&ctx, &game, &vehicles, &weapons, peds.as_deref(), &out, force),
          Cmd::Toc { path } => {
              let (a, e) = ctx.open(&path)?;
              if e.is_some() { bail!("{path} is an entry, not an archive") }
 diff --git a/src/thumbs.rs b/src/thumbs.rs
 new file mode 100644
-index 0000000..7e8ff11
+index 0000000..2ae56df
 --- /dev/null
 +++ b/src/thumbs.rs
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,442 @@
 +//! `thumbs`: menu previews for WorkshopVI Trainer, made on the player's own PC from their own game
 +//! files (nothing extracted from the game is shipped). Vehicles: each model's geometry drawn in a
 +//! three-quarter view, each part tinted with the average colour of its own diffuse texture, the
@@ -150,29 +153,81 @@ index 0000000..7e8ff11
 +    }
 +}
 +
++/// The colour of a ped's part: skin from the tone its head is named with, clothes from palettes, the same for a
++/// ped every time (uniforms of police, guards and the like in navy).
++fn ped_colour(name: &str, kind: &str, tone: &str) -> [f32; 3] {
++    let h = |salt: &str| name.bytes().chain(salt.bytes()).fold(2166136261u32, |h, b| (h ^ b as u32).wrapping_mul(16777619)) as usize;
++    let uniform = ["cop", "police", "sheriff", "deputy", "trooper", "guard", "swat", "fib", "security", "prison"].iter().any(|w| name.contains(w));
++    match kind {
++        "skin" => match tone {
++            "cau" | "pal" => [226., 186., 160.],
++            "asi" => [222., 184., 146.],
++            "lat" | "mea" => [196., 148., 112.],
++            "sas" => [168., 120., 88.],
++            "afr" => [122., 82., 60.],
++            _ => [200., 160., 130.],
++        },
++        "outer" => {
++            const P: [[f32; 3]; 7] = [[34., 34., 38.], [60., 60., 66.], [110., 80., 56.], [40., 52., 92.], [150., 130., 100.], [70., 90., 60.], [120., 30., 36.]];
++            if uniform { [30., 40., 70.] } else { P[h("outer") % P.len()] }
++        }
++        "top" => {
++            const P: [[f32; 3]; 10] = [[236., 236., 230.], [40., 52., 92.], [150., 34., 40.], [120., 124., 130.], [34., 34., 38.],
++                [120., 160., 200.], [52., 100., 64.], [110., 40., 60.], [214., 170., 60.], [200., 110., 60.]];
++            if uniform { [38., 50., 84.] } else { P[h("top") % P.len()] }
++        }
++        "dress" => {
++            const P: [[f32; 3]; 7] = [[30., 30., 34.], [150., 30., 50.], [40., 70., 140.], [220., 200., 170.], [60., 110., 90.], [200., 90., 130.], [236., 236., 230.]];
++            P[h("dress") % P.len()]
++        }
++        "bottom" => {
++            const P: [[f32; 3]; 6] = [[52., 74., 120.], [34., 34., 38.], [176., 156., 118.], [96., 98., 104.], [40., 48., 70.], [86., 110., 150.]];
++            if uniform { [30., 34., 48.] } else { P[h("bottom") % P.len()] }
++        }
++        "shoes" => {
++            const P: [[f32; 3]; 4] = [[44., 34., 30.], [30., 30., 32.], [228., 228., 224.], [110., 76., 50.]];
++            P[h("shoes") % P.len()]
++        }
++        _ => [176., 146., 128.],
++    }
++}
++
 +/// The model drawn into an RGB image of W x H (twice the final size).
-+fn render(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3]) -> Result<Vec<u8>> {
-+    let mut light = [-0.45f32, 0.8, -0.4];
++fn render(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3], ped: bool) -> Result<Vec<u8>> {
++    render_tinted(ds, colour_of, body, ped, &[])
++}
++
++/// One drawable's colour and how far (metres) it is pulled toward the camera in the depth test: clothes win over the
++/// skin under them, which lies within a centimetre or two.
++type Tint = ([f32; 3], f32);
++
++/// As render; `tints` (one per drawable, when given) colour each drawable whole: MetaPed clothes are tinted from a
++/// palette at run time, their textures are grey.
++fn render_tinted(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3], ped: bool, tints: &[Tint]) -> Result<Vec<u8>> {
++    // peds: seen from the front, lit from the front; every part in its own texture's colour
++    let mut light = if ped { [-0.3f32, 0.5, 0.8] } else { [-0.45f32, 0.8, -0.4] };
 +    norm(&mut light);
-+    let mut tris: Vec<([[f32; 3]; 3], [f32; 3])> = Vec::new();
-+    for d in ds {
++    let mut tris: Vec<([[f32; 3]; 3], [f32; 3], f32)> = Vec::new();
++    for (di, d) in ds.iter().enumerate() {
++        let tint = tints.get(di).copied();
 +        let cols: Vec<[f32; 3]> = d
 +            .diffuse
 +            .iter()
 +            .map(|h| {
 +                let c = h.and_then(|h| colour_of(Some(h)));
-+                if is_paint(c) { body } else { c.unwrap() }
++                if ped { c.unwrap_or(body) } else if is_paint(c) { body } else { c.unwrap() }
 +            })
 +            .collect();
 +        for g in &d.geometries {
 +            if g.indices.len() < 3 {
 +                continue;
 +            }
-+            let col = cols.get(g.shader).copied().unwrap_or(body);
++            let col = tint.map(|t| t.0).unwrap_or_else(|| cols.get(g.shader).copied().unwrap_or(body));
++            let bias = tint.map_or(0., |t| t.1);
 +            let p: Vec<[f32; 3]> = g.positions.iter().map(|p| [p[0], p[2], -p[1]]).collect();
 +            for t in g.indices.chunks_exact(3) {
 +                let (Some(a), Some(b), Some(c)) = (p.get(t[0] as usize), p.get(t[1] as usize), p.get(t[2] as usize)) else { continue };
-+                tris.push(([*a, *b, *c], col));
++                tris.push(([*a, *b, *c], col, bias));
 +            }
 +        }
 +    }
@@ -180,7 +235,7 @@ index 0000000..7e8ff11
 +        bail!("no triangles");
 +    }
 +    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-+    for (t, _) in &tris {
++    for (t, _, _) in &tris {
 +        for v in t {
 +            for k in 0..3 {
 +                lo[k] = lo[k].min(v[k]);
@@ -189,7 +244,7 @@ index 0000000..7e8ff11
 +        }
 +    }
 +    let centre = [(lo[0] + hi[0]) / 2., (lo[1] + hi[1]) / 2., (lo[2] + hi[2]) / 2.];
-+    let mut cam = [1.2f32, 0.75, 1.8];
++    let mut cam = if ped { [0.35f32, 0.1, 1.0] } else { [1.2f32, 0.75, 1.8] };
 +    norm(&mut cam);
 +    let mut right = cross([0., 1., 0.], cam);
 +    norm(&mut right);
@@ -199,14 +254,14 @@ index 0000000..7e8ff11
 +        (dot(q, right), -dot(q, up), dot(q, cam))
 +    };
 +    let (mut pmin, mut pmax) = ([f32::MAX; 2], [f32::MIN; 2]);
-+    let mut flat: Vec<([[f32; 2]; 3], f32, [u8; 3])> = Vec::with_capacity(tris.len());
-+    for (t, col) in &tris {
++    let mut flat: Vec<([[f32; 2]; 3], [f32; 3], [u8; 3])> = Vec::with_capacity(tris.len());
++    for (t, col, bias) in &tris {
 +        let mut s = [[0f32; 2]; 3];
-+        let mut depth = 0.;
++        let mut depth = [0f32; 3];
 +        for (i, v) in t.iter().enumerate() {
 +            let (x, y, z) = proj(*v);
 +            s[i] = [x, y];
-+            depth += z / 3.;
++            depth[i] = z + bias;
 +            pmin = [pmin[0].min(x), pmin[1].min(y)];
 +            pmax = [pmax[0].max(x), pmax[1].max(y)];
 +        }
@@ -219,15 +274,16 @@ index 0000000..7e8ff11
 +        let c = [lift(col[0]), lift(col[1]), lift(col[2])];
 +        flat.push((s, depth, c));
 +    }
-+    let scale = (693. / (pmax[0] - pmin[0]).max(1e-6)).min(351. / (pmax[1] - pmin[1]).max(1e-6));
++    // a standing ped fills the height; a vehicle the width
++    let (fit_h, mid_y) = if ped { (392., 206.) } else { (351., 214.5) };
++    let scale = (693. / (pmax[0] - pmin[0]).max(1e-6)).min(fit_h / (pmax[1] - pmin[1]).max(1e-6));
 +    let mid = [(pmin[0] + pmax[0]) / 2., (pmin[1] + pmax[1]) / 2.];
 +    for f in &mut flat {
 +        for p in &mut f.0 {
-+            *p = [(p[0] - mid[0]) * scale + 384., (p[1] - mid[1]) * scale + 214.5];
++            *p = [(p[0] - mid[0]) * scale + 384., (p[1] - mid[1]) * scale + mid_y];
 +        }
 +    }
 +    flat.retain(|f| area(&f.0).abs() > 0.9);
-+    flat.sort_by(|a, b| a.1.total_cmp(&b.1));
 +    let mut img = vec![0u8; W * H * 3];
 +    for px in img.chunks_exact_mut(3) {
 +        px.copy_from_slice(&[0x16, 0x23, 0x2d]);
@@ -242,13 +298,15 @@ index 0000000..7e8ff11
 +            }
 +        }
 +    }
-+    for (t, _, c) in &flat {
-+        fill(&mut img, t, *c);
++    // depth buffer: the nearest surface wins at every pixel (no speckle where layers meet)
++    let mut zbuf = vec![f32::MIN; W * H];
++    for (t, z, c) in &flat {
++        fill(&mut img, &mut zbuf, t, z, *c);
 +    }
 +    Ok(img)
 +}
 +
-+fn fill(img: &mut [u8], t: &[[f32; 2]; 3], c: [u8; 3]) {
++fn fill(img: &mut [u8], zbuf: &mut [f32], t: &[[f32; 2]; 3], z: &[f32; 3], c: [u8; 3]) {
 +    let x0 = t.iter().map(|p| p[0]).fold(f32::MAX, f32::min).floor().max(0.) as usize;
 +    let x1 = (t.iter().map(|p| p[0]).fold(f32::MIN, f32::max).ceil() as isize).min(W as isize - 1);
 +    let y0 = t.iter().map(|p| p[1]).fold(f32::MAX, f32::min).floor().max(0.) as usize;
@@ -267,7 +325,12 @@ index 0000000..7e8ff11
 +            let w1 = edge(t[2], t[0], p) / a;
 +            let w2 = edge(t[0], t[1], p) / a;
 +            if w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4 {
-+                img[(y * W + x) * 3..(y * W + x) * 3 + 3].copy_from_slice(&c);
++                let d = w0 * z[0] + w1 * z[1] + w2 * z[2];
++                let i = y * W + x;
++                if d > zbuf[i] {
++                    zbuf[i] = d;
++                    img[i * 3..i * 3 + 3].copy_from_slice(&c);
++                }
 +            }
 +        }
 +    }
@@ -318,10 +381,11 @@ index 0000000..7e8ff11
 +    Ok(bytes)
 +}
 +
-+pub fn run(ctx: &Ctx, game: &Path, vehicles: &Path, weapons: &Path, out: &Path, force: bool) -> Result<()> {
++pub fn run(ctx: &Ctx, game: &Path, vehicles: &Path, weapons: &Path, peds: Option<&Path>, out: &Path, force: bool) -> Result<()> {
 +    let cars = lines(vehicles)?;
 +    let guns = lines(weapons)?;
-+    let total = cars.len() + guns.len();
++    let people = match peds { Some(p) => lines(p)?, None => Vec::new() };
++    let total = cars.len() + guns.len() + people.len();
 +    let mut stores = model::Stores::open(game);
 +    let mut avg: HashMap<u64, Option<[f32; 3]>> = HashMap::new();
 +    let (mut done, mut made, mut failed) = (0usize, 0usize, 0usize);
@@ -347,7 +411,53 @@ index 0000000..7e8ff11
 +            let data = a.read(&ctx.exe, &e)?;
 +            let ds = model::drawables(&data, e.virt as usize)?;
 +            let body = paint(name);
-+            let img = render(&ds, &mut |h| h.and_then(|h| *avg.entry(h).or_insert_with(|| stores.png(h).and_then(|p| average(&p)))), body)?;
++            let img = render(&ds, &mut |h| h.and_then(|h| *avg.entry(h).or_insert_with(|| stores.png(h).and_then(|p| average(&p)))), body, false)?;
++            std::fs::write(&dest, png_half(&img)?)?;
++            Ok(())
++        })();
++        match res {
++            Ok(()) => made += 1,
++            Err(err) => {
++                failed += 1;
++                eprintln!("{name}: {err:#}");
++            }
++        }
++        say(done);
++    }
++    // peds: the parts of each one's MetaPed kit (tools/previews/make_ped_list.py), drawn together in their bind pose
++    if !people.is_empty() {
++        std::fs::create_dir_all(out.join("peds"))?;
++    }
++    for (name, parts) in &people {
++        done += 1;
++        let dest = out.join("peds").join(format!("{name}.png"));
++        if !force && dest.exists() {
++            say(done);
++            continue;
++        }
++        let res = (|| -> Result<()> {
++            let mut ds = Vec::new();
++            let mut tints = Vec::new();
++            let mut tone = "base";
++            for item in parts.split(';').filter(|p| !p.is_empty()) {
++                let (kind, path) = item.split_once(':').unwrap_or(("top", item));
++                if kind == "tone" {
++                    tone = path;
++                    continue;
++                }
++                let full = game.join(path);
++                let Ok((a, e)) = ctx.open(&full.to_string_lossy()) else { continue };
++                let Some(e) = e else { continue };
++                let Ok(data) = a.read(&ctx.exe, &e) else { continue };
++                if let Ok(d) = model::drawables(&data, e.virt as usize) {
++                    let c = (ped_colour(name, kind, tone), match kind { "skin" => 0.0, "outer" => 0.03, "shoes" => 0.02, _ => 0.015 });
++                    for x in d {
++                        ds.push(x);
++                        tints.push(c);
++                    }
++                }
++            }
++            let img = render_tinted(&ds, &mut |_| None, [176., 146., 128.], true, &tints)?;
 +            std::fs::write(&dest, png_half(&img)?)?;
 +            Ok(())
 +        })();
