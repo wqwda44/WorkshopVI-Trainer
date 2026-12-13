@@ -10,6 +10,7 @@
 #include "workshop_achievements.hpp"
 #include "workshop_language.hpp"
 #include "workshop_live.hpp"
+#include "workshop_overlay.hpp"
 #include "workshop_tiktok_client.hpp"
 #include "workshop_twitch.hpp"
 
@@ -22,6 +23,7 @@ namespace tt = workshop::tiktok;
 namespace tw = workshop::twitch;
 
 // ---- settings (WorkshopTrainer\live.ini) ----
+bool g_overlay = false;  // OBS overlay page (1.2.0)
 bool g_on = false, g_autoChaos = false, g_votes = true, g_socialEffects = true, g_panel = true, g_paused = false;
 int g_autoEvery = 45, g_likesPer = 500, g_voteWindow = 60;
 std::string g_handle, g_twitch;
@@ -40,6 +42,7 @@ void load() {
     g_likesPer = std::max(100, std::min(10000, ini.geti("likes_per_effect", g_likesPer)));
     g_socialEffects = ini.geti("follow_share_effects", 1) != 0;
     g_panel = ini.geti("show_panel", 1) != 0;
+    g_overlay = ini.geti("obs_overlay", 0) != 0;
 }
 void save() {
     util::Ini ini;
@@ -53,6 +56,7 @@ void save() {
     ini.seti("likes_per_effect", g_likesPer);
     ini.seti("follow_share_effects", g_socialEffects);
     ini.seti("show_panel", g_panel);
+    ini.seti("obs_overlay", g_overlay);
     ini.save(iniPath(), "# Workshop Trainer stream mode (written by the menu)\n");
 }
 
@@ -319,6 +323,14 @@ void tickBody(double now) {
     if (!g_on && g_running) stopClient();
     if (g_on && !g_twitch.empty() && !g_twRunning) startTwitch();
     if (!g_on && g_twRunning) stopTwitch();
+    if (g_overlay && !workshop::overlay::running()) {
+        static double nextTry = 0;
+        if (now >= nextTry) {
+            nextTry = now + 30.0;
+            if (!workshop::overlay::start()) util::notify("OBS overlay: no free port (7781-7790)");
+        }
+    }
+    if (!g_overlay && workshop::overlay::running()) workshop::overlay::stop();
     if (g_votes) {
         const int winner = g_box.close(now);
         if (winner >= 0) g_sched.add({lv::kEffects[winner].tier, winner, ru("Chat"), ru("vote")});
@@ -392,7 +404,38 @@ void writePanelFile(const std::vector<std::pair<std::string, uint32_t>>& rows, d
     fclose(f);
 }
 
+// The OBS overlay page gets the panel twice a second (empty when there's nothing to show).
+void publishOverlay(double now) {
+    static double next = 0;
+    if (now < next) return;
+    next = now + 0.5;
+    const bool any = g_on || g_autoChaos || !g_active.empty();
+    workshop::overlay::publish(workshop::overlay::panelJson(any ? panelRows(now) : std::vector<std::pair<std::string, uint32_t>>{}));
+}
+
+bool copyToClipboard(const std::string& text) {
+    if (!OpenClipboard(nullptr)) return false;
+    EmptyClipboard();
+    bool ok = false;
+    if (HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE, text.size() + 1)) {
+        if (char* p = static_cast<char*>(GlobalLock(h))) {
+            memcpy(p, text.c_str(), text.size() + 1);
+            GlobalUnlock(h);
+            ok = SetClipboardData(CF_TEXT, h) != nullptr;
+        }
+        if (!ok) GlobalFree(h);
+    }
+    CloseClipboard();
+    return ok;
+}
+
+std::string overlayAddress() {
+    const int port = workshop::overlay::port();
+    return port ? util::fmt("http://127.0.0.1:%d/", port) : std::string();
+}
+
 void draw() {
+    if (g_overlay && workshop::overlay::running()) publishOverlay(util::now());
     if (!g_panel || (!g_on && !g_autoChaos && g_active.empty())) return;
     const double now = util::now();
     const auto rows = panelRows(now);
@@ -415,6 +458,7 @@ void shutdown() {
     endAll();
     stopClient();
     stopTwitch();
+    workshop::overlay::stop();
 }
 
 int buildMenu() {
@@ -473,6 +517,17 @@ int buildMenu() {
                 "vote and who set off what. It shows even in Clean Recording Mode. Viewers see it when the stream captures the screen "
                 "(not Game Capture) and Hide From Capture (ESP & Radar) is off; for Game Capture, add WorkshopTrainer\\live_panel.txt "
                 "as a text source (OBS: Text (GDI+), Read from file).", persist)
+        .toggle("OBS Overlay", &g_overlay, "The stream panel as a web page for OBS: add a Browser source with the address "
+                "below (width 700, height 500). Works with Game Capture, transparent background, only on this PC.", [] {
+                    save();
+                    if (!g_overlay) workshop::overlay::stop();
+                })
+        .action("Copy Overlay Address", "Copies the OBS overlay address, to paste into a Browser source's URL.", [] {
+            const std::string a = overlayAddress();
+            if (a.empty()) return util::notify("Switch OBS Overlay on first");
+            util::notify(copyToClipboard(a) ? "Overlay address copied: %s" : "Overlay address: %s", a.c_str());
+        })
+        .val([] { const std::string a = overlayAddress(); return a.empty() ? ru("Off") : a; })
         .toggle("Pause", &g_paused, "Holds new effects (they wait in line); running ones finish.")
         .action("Stop Stream Effects", "Switches off every effect the stream started and empties the line.", [] {
             endAll();

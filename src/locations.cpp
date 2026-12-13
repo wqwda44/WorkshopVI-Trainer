@@ -11,7 +11,9 @@
 //    shift + scale + rotation (least squares), so a handful of fixes corrects the whole map.
 #include "kerosene.h"
 
+#include <cmath>
 #include <map>
+#include <random>
 
 namespace locations {
 namespace {
@@ -371,4 +373,20 @@ int buildMenu() {
     };
     return g_root;
 }
+bool randomPlace(Vector3 from, float minD, float maxD, std::string* name, Vector3* at) {
+    std::vector<const Loc*> cands;
+    for (const Loc& l : g_locs) {
+        if (l.cat == "Nature & Landmarks" || hasFlag(l, "unconfirmed") || l.name.empty()) continue;
+        const Vector3 t = target(l);
+        const float dx = t.x - from.x, dy = t.y - from.y, d = std::sqrt(dx * dx + dy * dy);
+        if (d >= minD && d <= maxD) cands.push_back(&l);
+    }
+    if (cands.empty()) return false;
+    static std::mt19937 rng{std::random_device{}()};
+    const Loc& l = *cands[std::uniform_int_distribution<size_t>(0, cands.size() - 1)(rng)];
+    *name = l.name;
+    *at = target(l);
+    return true;
+}
+
 }  // namespace locations

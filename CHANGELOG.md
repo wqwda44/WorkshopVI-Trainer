@@ -2,8 +2,8 @@
 
 ## Workshop Trainer 1.2.0 (2026-12-13)
 
-- **Achievements**, a new top-level section: 24 achievements with points (525 G in all) for driving, stunts, the
-  wanted level, teleports, Survival Waves, zombies, Treasure Hunt, stream effects and play time. An Xbox-style popup
+- **Achievements**, a new top-level section: 26 achievements with points (560 G in all) for driving, stunts, the
+  wanted level, teleports, Survival Waves, zombies, Treasure Hunt, taxi fares, stream effects and play time. An Xbox-style popup
   at the bottom of the screen when one unlocks (hidden in Clean Recording Mode, can be switched off), progress on every
   row, Reset Progress (select twice). Distances, top speed, air time, stars, deaths and play time are measured by the
   trainer (a teleport, noclip or freecam move doesn't count as distance); progress is kept in
@@ -18,6 +18,16 @@
   read as a guest ("justinfan", no account or token) over Twitch's WebSocket chat; a ping every 20 s, a reconnect
   after 60 s of silence, and stopping takes a second. Its own row on the stream panel. Checked live on public
   channels (chat, a real sub); `workshop-twitch-probe` runs it from a console.
+- **OBS overlay** (Stream Mode > OBS Overlay): the stream panel as a web page on this PC only, http://127.0.0.1:7781/
+  (the next free port up to 7790), for an OBS Browser source: works with Game Capture, transparent background,
+  updates twice a second, rows slide in. Copy Overlay Address puts it on the clipboard. The server listens on
+  127.0.0.1 only and answers GET / and GET /panel.json, nothing else. `workshop-overlay-probe` serves a sample panel.
+- **Taxi Job** (World > Challenges): a fare waits nearby with a blip; stop beside them, they walk to your car and get
+  in (seated for you if they get stuck), then name a place from the location catalogue 0.4-2.2 km away. Stop there:
+  paid by distance ($25 + $45 a km) with a 20-40% tip for a quick ride, into your wallet through the game's own money
+  transaction (Get Paid in Cash), or only counted. Skip This Fare; earnings; two achievements (First Fare, Cabbie).
+- **Bodyguards: Come Back After Restart** (on by default): the squad's models are kept, and after a game restart the
+  same squad is hired again a few seconds after the world loads. Dismiss All before quitting to start without them.
 - **Silent Siren** (Vehicles > Doors, Windows & Lights, EXP): emergency vehicles flash their lights with the siren sound muted.
 - **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more
   of them and from closer; their own banner and their own achievement.

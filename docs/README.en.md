@@ -22,9 +22,12 @@
 
 | | |
 | --- | --- |
-| 🏆 **Achievements** | 24 achievements with points for driving, stunts, the wanted level, challenges and streams; an Xbox-style popup and progress on every one |
+| 🏆 **Achievements** | 26 achievements with points for driving, stunts, the wanted level, challenges and streams; an Xbox-style popup and progress on every one |
 | 🚗 **Flying Car** | Hold Shift while driving and the car takes off, then flies where the camera looks |
 | 🧟 **Zombies** | A new Survival Waves enemy: unarmed, three times as tough, more of them and closer |
+| 🚕 **Taxi Job** | Fares wave you down and name a place: drive them there for the fare and a tip |
+| 🎥 **OBS overlay** | The stream panel as a page for a Browser source: works with Game Capture |
+| 🛡 **Bodyguards come back** | Your squad is back with you after a game restart |
 | 🚨 **Silent Siren** | The lights flash, the siren stays quiet |
 | 🟣 **Twitch** | Bits, subs, gifted subs, raids and chat votes — with TikTok or on their own |
 | 📡 **TikTok stream mode** (1.1) | Gifts, likes and chat votes set off effects in your game |
@@ -41,7 +44,7 @@
 | **Chaos & Fun** | Hurricane, Florida Man, meteor shower, black hole, earthquake, force field, road rage, zero-G |
 | **Challenges** | Survival Waves (gangs or zombies), Treasure Hunt, Speed Bomb, bounty contracts |
 | **Stream Mode** | 26 effects from TikTok gifts and likes, Twitch bits, subs and raids, chat votes, Auto-Chaos, a stream panel |
-| **Achievements** | 24 achievements, 525 points, popups, progress kept between sessions |
+| **Achievements** | 26 achievements, 560 points, popups, progress kept between sessions |
 | **Weapons** | Every weapon and loadout, infinite ammo, bullet modes, silent aim, vehicle gun, gravity gun, airstrikes, kill cam |
 | **Vehicles** | 327 models without trackers, My Garage, paint and tuning, nitro, car jump, Flying Car, autopilot, ejector seat, time trials |
 | **Player** | God mode and protection, super jump, jetpack, noclip, time rewind, body editor, model changer, wardrobe, money |
@@ -90,7 +93,7 @@ Your viewers play your game. Set your **TikTok Username** and/or **Twitch Channe
 
 **Twitch:** bits count like TikTok coins (1–9, 10–99, 100–999, 1000+), a sub or gifted sub sets off a big effect, 10 gifted at once a huge one, a raid a big one (100+ viewers: huge).
 
-Without a stream, **Auto-Chaos** sets off a random effect on a timer. For OBS Game Capture add `WorkshopTrainer\live_panel.txt` as a text source. The connection only reads public stream events: no login, no keys, nothing is posted to chat.
+Without a stream, **Auto-Chaos** sets off a random effect on a timer. **OBS Overlay**: switch it on in Stream Mode, press Copy Overlay Address and paste it into a Browser source (700 × 500): the panel shows with Game Capture too, on a transparent background. The connection only reads public stream events: no login, no keys, nothing is posted to chat.
 
 ## Achievements and challenges
 

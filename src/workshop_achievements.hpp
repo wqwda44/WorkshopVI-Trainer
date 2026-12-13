@@ -15,7 +15,7 @@ namespace workshop::ach {
 // What is counted. Kind::Best keeps the highest value seen (top speed...), Kind::Total adds up (distance...).
 enum class Stat : uint8_t {
     Spawns, TopSpeed, AirTime, DriveMeters, FlyMeters, FootMeters, Wanted, Wasted, Teleports,
-    SurvivalWave, SurvivalKills, ZombieKills, Treasures, ChaosEffects, PlayMinutes, Count
+    SurvivalWave, SurvivalKills, ZombieKills, Treasures, ChaosEffects, PlayMinutes, TaxiFares, Count
 };
 enum class Kind : uint8_t { Total, Best };
 
@@ -24,7 +24,7 @@ inline constexpr StatInfo kStats[] = {
     {"spawns", Kind::Total},       {"top_speed_kmh", Kind::Best}, {"air_time_s", Kind::Best},   {"drive_m", Kind::Total},
     {"fly_m", Kind::Total},        {"foot_m", Kind::Total},       {"wanted", Kind::Best},       {"wasted", Kind::Total},
     {"teleports", Kind::Total},    {"survival_wave", Kind::Best}, {"survival_kills", Kind::Total}, {"zombie_kills", Kind::Total},
-    {"treasures", Kind::Total},    {"chaos_effects", Kind::Total}, {"play_min", Kind::Total},
+    {"treasures", Kind::Total},    {"chaos_effects", Kind::Total}, {"play_min", Kind::Total},    {"taxi_fares", Kind::Total},
 };
 static_assert(sizeof(kStats) / sizeof(kStats[0]) == size_t(Stat::Count), "one entry per Stat");
 
@@ -60,6 +60,8 @@ inline constexpr Def kDefs[] = {
     {"treasure_8", "Treasure Hunter", "Find 8 treasures in Treasure Hunt.", Stat::Treasures, 8, 20},
     {"chaos_10", "Agent of Chaos", "Have 10 stream or Auto-Chaos effects set off.", Stat::ChaosEffects, 10, 15},
     {"chaos_100", "Showrunner", "Have 100 stream or Auto-Chaos effects set off.", Stat::ChaosEffects, 100, 35},
+    {"taxi_1", "First Fare", "Drive a fare to their stop in the Taxi Job.", Stat::TaxiFares, 1, 5},
+    {"taxi_25", "Cabbie", "Drive 25 fares in the Taxi Job.", Stat::TaxiFares, 25, 30},
     {"play_60", "Regular", "Play for 1 hour with the trainer.", Stat::PlayMinutes, 60, 10},
     {"play_600", "Resident of Leonida", "Play for 10 hours with the trainer.", Stat::PlayMinutes, 600, 40},
 };

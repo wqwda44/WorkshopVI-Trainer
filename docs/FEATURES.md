@@ -53,5 +53,5 @@ Every item below is checked in game (1.0.1). Full details per version are in the
 | Languages | Extra menu languages from `lang\*.json` files, with templates, a checker and printf-safe loading; Ukrainian included (1.0.2) |
 | Updates | Settings > Updates: the trainer tells you when a newer version is out (1.0.2) |
 | Stream | Stream Mode (TikTok): gifts by price, likes, follows, shares and chat votes set off 26 effects; Auto-Chaos; stream panel and live_panel.txt (1.1.0). Twitch: bits, subs, gifted subs, raids and chat votes, with TikTok or alone (1.2.0) |
-| Achievements | 24 achievements with points, an unlock popup and saved progress (1.2.0) |
-| More (1.2.0) | Flying Car, Silent Siren (EXP), zombies in Survival Waves |
+| Achievements | 26 achievements with points, an unlock popup and saved progress (1.2.0) |
+| More (1.2.0) | Flying Car, Silent Siren (EXP), zombies in Survival Waves, Taxi Job, OBS overlay page, bodyguards that come back after a restart |

@@ -15,7 +15,9 @@
 //  * loyal: a guard never fights you. Police and security models lose their law role (makeOurs), you can't hurt a
 //    guard by accident, one the game still turns on you is put back on your side (one that keeps turning is sent
 //    away), one with you in its line of fire steps aside, and nobody on your side is ever a foe.
-// Guard references are kept in state.ini so a hot reload keeps control of them.
+// Guard references are kept in state.ini so a hot reload keeps control of them. Since 1.2.0 their models are kept too:
+// after a game restart (when no guard of the last session is left) the same squad is hired again (Come Back After
+// Restart).
 #include "core.h"
 #include "engine.h"
 
@@ -124,6 +126,9 @@ bool g_loaded = false, g_dirty = false;  // dirty: the guard list changed, refre
 int g_pending = 0;  // hires queued on the worker fiber, not created yet
 bool g_trace = false;     // lab bg trace on: what each guard does in a fight, in ViceHook.log every 2 s
 double g_nextTrace = 0;
+bool g_comeBack = true;               // hire the last squad again after a restart (1.2.0)
+std::vector<uint64_t> g_restoreKeys;  // that squad's models, waiting for the world to load
+double g_restoreAt = 0;
 
 // The game's police relationship group (GTA V's name, the same hash in this game). A ped made in it is a police
 // model, and a police model can't be a bodyguard (research/bodyguards/POLICE.md): the game won't let it fight
@@ -138,11 +143,18 @@ std::string ref(const Handle& e) { return util::fmt("%016llX:%016llX", (unsigned
 
 void save() {
     g_dirty = true;
-    std::string v;
-    for (const Guard& g : g_guards) v += (v.empty() ? "" : ",") + ref(g.ped);
+    std::string v, models;
+    for (const Guard& g : g_guards) {
+        v += (v.empty() ? "" : ",") + ref(g.ped);
+        if (g.deadAt == 0 && ent::exists(g.ped) && !ent::isDead(g.ped))
+            models += util::fmt("%s%016llX", models.empty() ? "" : ",", (unsigned long long)ent::model(g.ped));
+    }
+    for (uint64_t k : g_restoreKeys) models += util::fmt("%s%016llX", models.empty() ? "" : ",", (unsigned long long)k);
     util::Ini ini;
     ini.load(util::dataDir() + L"state.ini");
     ini.set("bodyguards", v);
+    ini.set("bodyguard_models", models);
+    ini.seti("bodyguards_come_back", g_comeBack);
     ini.save(util::dataDir() + L"state.ini", "# Kerosene runtime state (used to recover after a hot reload)\n");
 }
 
@@ -370,6 +382,10 @@ void loadSaved() {
     g_loaded = true;
     util::Ini ini;
     ini.load(util::dataDir() + L"state.ini");
+    g_comeBack = ini.geti("bodyguards_come_back", 1) != 0;
+    std::vector<uint64_t> lastSquad;
+    for (const std::string& s : util::split(ini.get("bodyguard_models"), ','))
+        if (s.size() == 16 && int(lastSquad.size()) < kMax) lastSquad.push_back(strtoull(s.c_str(), nullptr, 16));
     for (const std::string& s : util::split(ini.get("bodyguards"), ',')) {
         if (s.size() < 33 || s[16] != ':') continue;  // 34 with a P: a police guard saved by a 0.9.1 test build
         Handle p;
@@ -390,6 +406,10 @@ void loadSaved() {
     if (!g_guards.empty()) {
         util::log("bodyguards: %zu taken back after a reload", g_guards.size());
         regroup();
+    } else if (g_comeBack && !lastSquad.empty()) {
+        g_restoreKeys = lastSquad;  // a new game session: the squad comes back once the world has loaded
+        g_restoreAt = util::now() + 8.0;
+        util::log("bodyguards: %zu from the last session will come back", lastSquad.size());
     }
     save();
 }
@@ -701,6 +721,55 @@ void think(double now) {
     if (sentAway) save();
 }
 
+// Creates one guard of model `key` beside you (or in your vehicle) on the worker fiber: 1 hired, 0 failed, -1 a
+// police model (not hired).
+int hireOne(uint64_t key, const std::string& name) {
+    engine::assets::loadModel(key, 6000);
+    const Handle m = wd::player();
+    const Handle veh = wd::playerVehicle();
+    const int slot = int(g_guards.size());
+    const Vec3 pos = veh.valid() ? ent::offset(veh, (slot % 2 ? 3.f : -3.f), -1.f - float(slot), 0.f) : slotPos(m, slot);
+    Handle p;
+    const bool ok = engine::assets::createPed(key, pos, ent::heading(m), &p);
+    engine::assets::releaseModel(key);
+    if (!ok || !ent::exists(p)) {
+        util::log("bodyguards: couldn't create %s", name.c_str());
+        return 0;
+    }
+    const uint32_t wasSide = pd::side(p), wasHome = pd::homeSide(p);
+    if (wasSide == copSide() || wasHome == copSide()) {
+        util::log("bodyguards: %s (%016llX) is a police model (group %08X): not hired", name.c_str(), (unsigned long long)key, wasSide);
+        ent::remove(p);
+        return -1;
+    }
+    Guard g;
+    g.ped = p;
+    g.name = name;
+    enlist(p, true);
+    util::log("bodyguards: hired %s (%016llX): group %08X, home %08X -> group %08X, home %08X", name.c_str(),
+              (unsigned long long)key, wasSide, wasHome, pd::side(p), pd::homeSide(p));
+    if (veh.valid() && g_rideAlong) seat(g, veh);
+    g_guards.push_back(g);
+    return 1;
+}
+
+// The squad of the last session, hired again (worker fiber).
+void comeBack() {
+    std::vector<uint64_t> keys;
+    keys.swap(g_restoreKeys);
+    g_pending += int(keys.size());
+    jobs::post("Bodyguards coming back", [keys] {
+        int made = 0;
+        for (uint64_t key : keys) {
+            --g_pending;
+            if (int(g_guards.size()) >= kMax) continue;
+            if (hireOne(key, models::prettyName(peds::nameOf(key))) == 1) ++made;
+        }
+        save();
+        if (made) util::notify(made == 1 ? "Your bodyguard is back" : "Your %d bodyguards are back", made);
+    });
+}
+
 void spawn(int n) {
     const int room = kMax - int(g_guards.size()) - g_pending;
     if (room <= 0) return util::notify(g_pending ? "Still hiring: wait a moment" : "You already have %d bodyguards (the most)", kMax);
@@ -718,34 +787,9 @@ void spawn(int n) {
                 g_pending -= n - i - 1;
                 return util::notify("This game build rejects the %s models", kPresets[preset].label);
             }
-            engine::assets::loadModel(key, 6000);
-            const Handle m = wd::player();
-            const Handle veh = wd::playerVehicle();
-            const int slot = int(g_guards.size());
-            const Vec3 pos = veh.valid() ? ent::offset(veh, (slot % 2 ? 3.f : -3.f), -1.f - float(slot), 0.f) : slotPos(m, slot);
-            Handle p;
-            const bool ok = engine::assets::createPed(key, pos, ent::heading(m), &p);
-            engine::assets::releaseModel(key);
-            if (!ok || !ent::exists(p)) {
-                util::log("bodyguards: couldn't create %s", name.c_str());
-                continue;
-            }
-            const uint32_t wasSide = pd::side(p), wasHome = pd::homeSide(p);
-            if (wasSide == copSide() || wasHome == copSide()) {
-                util::log("bodyguards: %s (%016llX) is a police model (group %08X): not hired", name.c_str(), (unsigned long long)key, wasSide);
-                ent::remove(p);
-                ++police;
-                continue;
-            }
-            Guard g;
-            g.ped = p;
-            g.name = name;
-            enlist(p, true);
-            util::log("bodyguards: hired %s (%016llX): group %08X, home %08X -> group %08X, home %08X", name.c_str(),
-                      (unsigned long long)key, wasSide, wasHome, pd::side(p), pd::homeSide(p));
-            if (veh.valid() && g_rideAlong) seat(g, veh);
-            g_guards.push_back(g);
-            ++made;
+            const int r = hireOne(key, name);
+            if (r == 1) ++made;
+            else if (r < 0) ++police;
         }
         save();
         if (made == 0 && police > 0) return util::notify("%s are police in this game: police can't be bodyguards", kPresets[preset].label);
@@ -891,6 +935,9 @@ int buildMenu() {
             .toggle("Back Up Your Shots", &g_assist, "Whoever you shoot at joins that same fight.")
             .toggle("Ride With You", &g_rideAlong, "Get in your vehicle's free seats, and out when you get out.")
             .toggle("Keep Up", &g_keepUp, "A guard left behind after you teleport is put back beside you once the shooting stops.")
+            .toggle("Come Back After Restart", &g_comeBack, "Your squad comes back with you the next time you start the game "
+                    "(the same people, a few seconds after the world loads). Dismiss All before quitting to start without them.",
+                    [] { save(); })
             .info("Orders", "Hold Position or Follow Me.", [] { return std::string(g_hold ? "Holding position" : "Following you"); });
         int n = 0;
         for (const Guard& g : g_guards) {
@@ -914,6 +961,12 @@ void tick(double now) {
     if (g_dirty) {
         g_dirty = false;
         if (ui::isOpen()) ui::refresh();
+    }
+    if (!g_restoreKeys.empty() && now >= g_restoreAt) {
+        const Handle me = wd::player();
+        if (!g_comeBack) { g_restoreKeys.clear(); save(); }
+        else if (me.valid() && ent::exists(me) && !ent::isDead(me) && !jobs::busy()) comeBack();
+        else g_restoreAt = now + 2.0;
     }
     if (g_guards.empty()) return;
     if (now < g_nextThink) return;
