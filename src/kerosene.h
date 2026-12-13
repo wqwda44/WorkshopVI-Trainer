@@ -206,6 +206,9 @@ std::string nameOf(uint64_t key);  // model name if it's in the lists, else "0x.
 // Extra abilities, vehicle extras / autopilot and Chaos & Fun (workshop_extras.cpp, 0.11.0).
 // Stream Mode (TikTok) (workshop_live.cpp): viewers' gifts, likes and chat votes set off effects.
 namespace live { int buildMenu(); void tick(double now); void draw(); void reset(); void shutdown(); }
+// Achievements (workshop_achievements.cpp, 1.2.0): modules report progress with add (include workshop_achievements.hpp).
+namespace workshop::ach { enum class Stat : uint8_t; }
+namespace achievements { int buildMenu(); void tick(double now); void draw(); void flush(); void add(workshop::ach::Stat s, double n = 1); }
 
 // Settings > Updates (workshop_updates.cpp): asks GitHub for the latest release on its own thread, once a game start.
 namespace updates {
@@ -228,6 +231,7 @@ void tick(double now);
 void reset();
 void captureCheats(workshop::CheatProfile& p);
 void applyCheats(const workshop::CheatProfile& p);
+bool flyingCarUp();            // Flying Car is on and the car you drive is off the ground
 }  // namespace extras
 // Features ported from worldsmith by worldsmithh (workshop_worldsmith_port.cpp, 0.11.0).
 namespace wsport {

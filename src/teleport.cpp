@@ -21,6 +21,7 @@
 // Exact spots (a bookmark, a fixed location, coordinates with a height, Undo) go straight to their spot, held there
 // until its collision has loaded, and get the same watch.
 #include "kerosene.h"
+#include "workshop_achievements.hpp"
 
 namespace teleport {
 namespace {
@@ -278,7 +279,10 @@ bool go(const Request& r) {
     if (freecam::active()) { util::notify("Turn the freecam off first"); return false; }
     if (g_busy) { util::notify("Still teleporting"); return false; }
     g_busy = true;
-    if (!jobs::post("Teleporting", [r] { land(r); g_busy = false; })) { g_busy = false; return false; }
+    if (!jobs::post("Teleporting", [r] {
+        if (land(r).ok && !r.quiet) achievements::add(workshop::ach::Stat::Teleports);
+        g_busy = false;
+    })) { g_busy = false; return false; }
     return true;
 }
 

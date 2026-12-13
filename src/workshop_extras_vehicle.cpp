@@ -1,7 +1,10 @@
 // Workshop Trainer - extras for vehicles: Doors, Windows & Lights, Auto Flip, Moon Car, Autopilot, Nitro, Car Jump and
 // the Speed Limiter. Lights, hazards, interior light and moon car follow you into the next vehicle and are undone on the
-// one you left.
+// one you left. Flying Car (1.2.0): hold the lift key and the car takes off, then flies where the camera looks. Silent Siren
+// (1.2.0, EXP): the emergency lights flash without the siren sound.
 #include "workshop_extras_internal.hpp"
+
+#include <cmath>
 
 namespace extras {
 namespace {
@@ -23,6 +26,13 @@ double g_lastNitro = 0;
 
 float g_speedLimitKmh = 0.f;  // 0: off
 Vehicle g_limitedVeh{};
+
+bool g_flyCar = false, g_flyUp = false, g_silentSiren = false;
+int g_flyKey = 1;               // Left Shift
+float g_flyTop = 60.f;          // m/s
+Vehicle g_flyVeh{}, g_sirenVeh{};
+double g_lastFly = 0;
+constexpr uint64_t kMutedSirens = 0xA8F21F3C1960BF50ull;
 
 void setLights(const Vehicle& v, int mode) {
     if (v.valid() && game::nativeOk(kLights)) VEHICLE::SET_VEHICLE_LIGHTS(v, mode);
@@ -135,11 +145,62 @@ void speedLimitTick() {
     ENTITY::SET_ENTITY_MAX_SPEED(v, g_speedLimitKmh / 3.6f);
     g_limitedVeh = v;
 }
+void setSilent(const Vehicle& v, bool on) {
+    if (v.valid() && game::exists(v) && game::nativeOk(kMutedSirens)) VEHICLE::SET_VEHICLE_HAS_MUTED_SIRENS(v, on ? TRUE : FALSE);
+}
+
+void sirenTick() {
+    const Vehicle v = game::vehicle();
+    if (v == g_sirenVeh) return;
+    setSilent(g_sirenVeh, false);
+    g_sirenVeh = v;
+    if (g_silentSiren) setSilent(v, true);
+}
+
+void landFlying() {
+    if (g_flyUp) setMoon(g_flyVeh, g_moonCar && g_flyVeh == g_moonVeh);  // gravity back, unless Moon Car keeps it off
+    g_flyUp = false;
+}
+
+// Flying Car: the lift key raises the car and switches its gravity off; in the air it keeps its speed and turns toward
+// where the camera looks (look up to climb, down to dive). W speeds up, S slows down. Touching down gives gravity back.
+void flyTick(double now) {
+    const double dt = std::min(0.1, now - g_lastFly);
+    g_lastFly = now;
+    const Vehicle v = game::vehicle();
+    if (!g_flyCar || !v.valid() || !driving(v)) { landFlying(); g_flyVeh = Vehicle{}; return; }
+    if (v != g_flyVeh) { landFlying(); g_flyVeh = v; }
+    const bool keys = !ui::isOpen() && !ui::textInputActive();
+    const bool lift = keys && ui::keyDown(kKeyVk[g_flyKey]);
+    if (!lift && !ENTITY::IS_ENTITY_IN_AIR(v)) { landFlying(); return; }
+    if (!g_flyUp) { setMoon(v, true); g_flyUp = true; }
+    Vector3 vel = velocityOf(v);
+    const float speed = std::sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
+    float target = speed;
+    if (keys && ui::keyDown('W')) target = std::min(g_flyTop, speed + 20.f * float(dt));
+    if (keys && ui::keyDown('S')) target = std::max(0.f, speed - 30.f * float(dt));
+    const Vector3 d = camDir();
+    const float k = std::min(1.f, 2.5f * float(dt));
+    vel.x += (d.x * target - vel.x) * k;
+    vel.y += (d.y * target - vel.y) * k;
+    vel.z += (d.z * target - vel.z) * k;
+    if (lift) vel.z = std::min(20.f, vel.z + 16.f * float(dt));
+    ENTITY::SET_ENTITY_VELOCITY(v, vel);
+    // nose where it's going, wings level
+    const float h = std::atan2(-d.x, d.y) * 57.2957795f;
+    const float pitch = std::max(-35.f, std::min(35.f, std::asin(std::max(-1.f, std::min(1.f, d.z))) * 57.2957795f));
+    const float u = game::rotIsDegrees() ? 1.f : 0.01745329252f;
+    ENTITY::SET_ENTITY_ROTATION(v, game::vec(pitch * u, 0.f, h * u), 2, TRUE);
+}
 }  // namespace
+
+bool flyingCarUp() { return g_flyCar && g_flyUp; }
 
 namespace detail::veh {
 void tick(double now) {
     followTick(now);
+    if (g_flyCar || g_flyUp) flyTick(now);
+    if (g_silentSiren || g_sirenVeh.valid()) sirenTick();
     if (g_nitro || g_carJump) driveKeysTick(now);
     if (g_speedLimitKmh > 0.f || g_limitedVeh.valid()) { if (game::nativeOk(kMaxSpeed)) speedLimitTick(); }
     if (now < g_nextSlow) return;
@@ -166,6 +227,12 @@ void reset() {
     g_speedLimitKmh = 0.f;
     if (g_limitedVeh.valid() && game::exists(g_limitedVeh)) ENTITY::SET_ENTITY_MAX_SPEED(g_limitedVeh, 500.f);
     g_limitedVeh = Vehicle{};
+    landFlying();
+    g_flyCar = false;
+    g_flyVeh = Vehicle{};
+    setSilent(g_sirenVeh, false);
+    g_silentSiren = false;
+    g_sirenVeh = Vehicle{};
 }
 }  // namespace detail::veh
 
@@ -175,6 +242,8 @@ int buildVehicleExtras() {
     settingsm::keepInt("x_nitro_key", &g_nitroKey, 0, 8);
     settingsm::keepInt("x_car_jump_key", &g_jumpKey, 0, 8);
     settingsm::keepFloat("x_nitro_power", &g_nitroPower, 5.f, 80.f);
+    settingsm::keepInt("x_fly_key", &g_flyKey, 0, 8);
+    settingsm::keepFloat("x_fly_top", &g_flyTop, 20.f, 120.f);
     int id = ui::create("Doors, Lights & Autopilot");
     ui::Menu& m = ui::get(id);
     m.action("Open All Doors", "Opens every door, the bonnet and the boot.", [] {
@@ -234,6 +303,18 @@ int buildVehicleExtras() {
     m.real("Speed Limiter", &g_speedLimitKmh, 0.f, 300.f, 10.f, "%.0f km/h", "Caps the speed of the vehicle you're in. 0 switches it off.",
            [] { if (g_speedLimitKmh <= 0.f) speedLimitTick(); });
     needs(m, {kMaxSpeed});
+    m.toggle("Flying Car", &g_flyCar, "Hold the Lift key while driving and the car takes off. In the air it flies where the camera "
+             "looks: look up to climb, down to dive; W speeds up, S slows down. Land to drive again.", [] { if (!g_flyCar) landFlying(); });
+    needs(m, {kVehGravity, kVelocity});
+    m.list("Lift Key", &g_flyKey, keyNames(), "The key Flying Car uses to take off and climb.");
+    m.real("Flying Top Speed", &g_flyTop, 20.f, 120.f, 5.f, "%.0f m/s", "How fast W takes a Flying Car.");
+    m.toggle("Silent Siren", &g_silentSiren, "Emergency vehicles: the lights flash, the siren stays quiet. Switch the siren on as "
+             "usual; this mutes its sound.", [] {
+                 g_sirenVeh = game::vehicle();
+                 setSilent(g_sirenVeh, g_silentSiren);
+             });
+    m.exp();
+    needs(m, {kMutedSirens});
     return id;
 }
 

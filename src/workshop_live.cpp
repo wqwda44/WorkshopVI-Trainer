@@ -7,6 +7,7 @@
 // stream. Effects are the menu's own rows (by label), so they behave exactly as from the menu; toggles are switched
 // off again when their time is up, unless you had them on yourself. Nothing here touches saves, money or garages.
 #include "kerosene.h"
+#include "workshop_achievements.hpp"
 #include "workshop_language.hpp"
 #include "workshop_live.hpp"
 #include "workshop_tiktok_client.hpp"
@@ -176,6 +177,7 @@ void startJob(const lv::Job& j, double now) {
         if (!ok) { tried.push_back(e); e = -1; }
     }
     if (!ok) return;
+    achievements::add(workshop::ach::Stat::ChaosEffects);
     g_recent.push_back(e);
     while (g_recent.size() > 3) g_recent.pop_front();
     line(j.why.empty() ? util::fmt("%s -> %s", j.who.c_str(), effectName(e).c_str())

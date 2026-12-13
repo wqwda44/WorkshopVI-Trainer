@@ -4,6 +4,7 @@
 // completes: tried in game 2026-12-01). Model keys are 64-bit, built from model names
 // (util::modelKey), and the list only shows models the game accepts (models::validateSome).
 #include "kerosene.h"
+#include "workshop_achievements.hpp"
 #include "workshop_cheats.hpp"
 
 #include <map>
@@ -432,6 +433,7 @@ void spawnNow(uint64_t key, const std::string& label0, const std::string& setup)
         return;
     }
     g_spawned.push_back(v);
+    achievements::add(workshop::ach::Stat::Spawns);
     if (!setup.empty()) label = applySetup(v, key, setup, label);
     // No trackers (0.9.2): many factory presets fit one, and so does every police preset. Taken off over the next
     // frames (vtrackers::tick); a plain spawn may be put on a tracker-free preset, a police / captured version keeps its own.

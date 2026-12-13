@@ -1,6 +1,7 @@
 // Workshop Trainer - game modes (0.11.0): Survival Waves, Treasure Hunt, Stunt Tracker, Kill Cam, Weather Roulette,
 // Fan Club. Built on natives and helpers the trainer already uses; nothing here writes game memory.
 #include "kerosene.h"
+#include "workshop_achievements.hpp"
 #include "workshop_language.hpp"
 
 #include <cstring>
@@ -39,6 +40,8 @@ bool kept(const Ped& p) {
 
 // ================= Survival Waves =================
 bool g_survival = false;
+int g_survivalStyle = 0;  // 0 gangs, 1 zombies (1.2.0)
+bool g_zombies = false;   // the style of the run going on
 int g_wave = 0, g_kills = 0, g_bestWave = 0;
 double g_nextWave = 0;
 bool g_spawning = false;
@@ -59,10 +62,11 @@ uint64_t foeModel() {
 void waveJob(int wave, uint64_t key) {
     const Ped me = game::me();
     if (!game::exists(me) || !game::loadModel(key, 6000)) { g_spawning = false; return; }
-    const int n = std::min(20, 2 + wave * 2);
+    // Zombies: more of them, from closer, unarmed (they come at you with their fists) and three times as tough.
+    const int n = g_zombies ? std::min(30, 4 + wave * 3) : std::min(20, 2 + wave * 2);
     const Vector3 c = game::coords(me);
     for (int i = 0; i < n && g_survival; ++i) {
-        const float a = rnd(0.f, 6.2831853f), r = rnd(35.f, 55.f);
+        const float a = rnd(0.f, 6.2831853f), r = g_zombies ? rnd(22.f, 40.f) : rnd(35.f, 55.f);
         Vector3 at = game::vec(c.x + r * std::cos(a), c.y + r * std::sin(a), c.z);
         float gz = 0;
         at.z = game::groundZ(at, &gz) ? gz + 1.f : c.z;
@@ -72,7 +76,13 @@ void waveJob(int wave, uint64_t key) {
         raw(kRelGroup, {p.a, p.b, util::joaat("rel_player_enemy")});
         raw(kBlockEvents, {p.a, p.b, 1});
         raw(kCombatInfo, {p.a, p.b, util::joaat("aggressive")});
-        game::giveWeaponSet(p, wave >= 4 ? 2 : 1);
+        if (g_zombies) {
+            const int hp = 300 + std::min(wave, 10) * 30;
+            ENTITY::SET_ENTITY_MAX_HEALTH(p, hp);
+            ENTITY::SET_ENTITY_HEALTH(p, hp, Entity{}, FALSE, FALSE);
+        } else {
+            game::giveWeaponSet(p, wave >= 4 ? 2 : 1);
+        }
         raw(kRegisterTarget, {p.a, p.b, me.a, me.b, 1});
         raw(kCombat, {p.a, p.b, me.a, me.b, 0, 0, 0xFFFFFFFF, 0});
         raw(kKeepTask, {p.a, p.b, 1});
@@ -98,7 +108,14 @@ void survivalTick(double now) {
     int alive = 0;
     for (auto it = g_foes.begin(); it != g_foes.end();) {
         if (!game::exists(*it)) { it = g_foes.erase(it); continue; }
-        if (PED::IS_PED_DEAD_OR_DYING(*it, TRUE)) { ++g_kills; g_fallen.push_back(*it); it = g_foes.erase(it); continue; }
+        if (PED::IS_PED_DEAD_OR_DYING(*it, TRUE)) {
+            ++g_kills;
+            achievements::add(workshop::ach::Stat::SurvivalKills);
+            if (g_zombies) achievements::add(workshop::ach::Stat::ZombieKills);
+            g_fallen.push_back(*it);
+            it = g_foes.erase(it);
+            continue;
+        }
         ++alive;
         ++it;
     }
@@ -111,6 +128,7 @@ void survivalTick(double now) {
     for (Ped p : g_fallen) if (game::exists(p)) game::deleteEntity(p);
     g_fallen.clear();
     ++g_wave;
+    achievements::add(workshop::ach::Stat::SurvivalWave, g_wave);
     g_spawning = true;
     const int wave = g_wave;
     jobs::post("Survival wave", [wave, key] { waveJob(wave, key); });
@@ -156,6 +174,7 @@ void huntTick(double now) {
         const float dx = t.at.x - me.x, dy = t.at.y - me.y;
         if (dx * dx + dy * dy < 7.f * 7.f) {
             t.got = true;
+            achievements::add(workshop::ach::Stat::Treasures);
             engine::blips::remove(t.blip);
             util::notify("Treasure found!");
         } else {
@@ -311,9 +330,11 @@ void challengeRows(int menu) {
     ui::get(menu)
         .toggle("Survival Waves", &g_survival, "Enemies come in waves from every side, each wave bigger and better armed. Your "
                 "wave and kills are at the top of the screen; dying ends the run.", [] {
-            if (g_survival) { g_wave = 0; g_kills = 0; g_nextWave = 0; g_foes.clear(); }
+            if (g_survival) { g_wave = 0; g_kills = 0; g_nextWave = 0; g_foes.clear(); g_zombies = g_survivalStyle == 1; }
             else endSurvival(nullptr);
         })
+        .list("Survival Enemies", &g_survivalStyle, {"Gangs", "Zombies"}, "Gangs: armed, with better guns from wave 4. Zombies: "
+              "unarmed but three times as tough, many more of them and from closer. Takes effect from the next run.")
         .info("Best Wave", "Your best Survival Waves run this session.", [] { return std::to_string(g_bestWave); })
         .action("Start Treasure Hunt", "8 treasures are marked on your map, 150-600 m away. Reach them all within 5 minutes.", startHunt)
         .action("Stop Treasure Hunt", "Ends the hunt and removes the marks.", [] { stopHunt(); util::notify("Treasure hunt stopped"); })
@@ -362,7 +383,9 @@ void draw() {
     const double now = util::now();
     float y = 0.125f;
     if (g_survival) {
-        banner(util::fmt(ru("SURVIVAL: wave %d  |  %d left  |  %d kills").c_str(), g_wave, int(g_foes.size()), g_kills), 0xFF4FA3FF, y);
+        banner(util::fmt(ru(g_zombies ? "ZOMBIES: wave %d  |  %d left  |  %d kills" : "SURVIVAL: wave %d  |  %d left  |  %d kills").c_str(),
+                         g_wave, int(g_foes.size()), g_kills),
+               g_zombies ? 0x7CFF4FFF : 0xFF4FA3FF, y);
         y += 0.05f;
     }
     if (!g_treasure.empty()) {

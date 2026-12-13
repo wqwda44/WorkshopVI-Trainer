@@ -338,6 +338,7 @@ int buildMenu() {
             flush();
             resetEffects();
             live::shutdown();
+            achievements::flush();
             ui::close();
             g_unloaded = true;
             util::notify("Workshop Trainer unloaded");

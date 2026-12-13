@@ -1,5 +1,23 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.2.0 (2026-12-13)
+
+- **Achievements**, a new top-level section: 24 achievements with points (525 G in all) for driving, stunts, the
+  wanted level, teleports, Survival Waves, zombies, Treasure Hunt, stream effects and play time. An Xbox-style popup
+  at the bottom of the screen when one unlocks (hidden in Clean Recording Mode, can be switched off), progress on every
+  row, Reset Progress (select twice). Distances, top speed, air time, stars, deaths and play time are measured by the
+  trainer (a teleport, noclip or freecam move doesn't count as distance); progress is kept in
+  `WorkshopTrainer\achievements.ini`, written atomically, and an older or newer file still loads.
+- **Flying Car** (Vehicles > Doors, Lights & Autopilot): hold the Lift key (Left Shift by default) while driving and
+  the car takes off; in the air it flies where the camera looks, W speeds up, S slows down, landing gives gravity back.
+  Lift key and top speed are kept in settings.
+- **Silent Siren** (same menu, EXP): emergency vehicles flash their lights with the siren sound muted.
+- **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more
+  of them and from closer; their own banner and their own achievement.
+- Ideas from mods on gtavimods.org (achievement overlays, flying cars, lightbar control, zombie survival); no code
+  from them was used.
+- Tests: `workshop-achievements` (the list, counting, unlocking, saving and loading, junk in the file, plausible moves).
+
 ## Workshop Trainer 1.1.0 (2026-12-13)
 
 - **Stream Mode (TikTok)**, a new top-level section: viewers of your TikTok LIVE set off effects in your game. Set
