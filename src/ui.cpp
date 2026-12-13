@@ -1017,7 +1017,7 @@ void drawPreview(const Item* item, float menuX, float menuY, float menuW) {
     if (found != textures.end() && found->second >= 0)
         drawImage(found->second, x + PX(6), y + PY(6), w - PX(12), imageH - PY(12), g_alpha);
     else
-        text(found == textures.end() ? "Loading preview..." : "No preview available", x + w * .5f,
+        text(found == textures.end() ? "Loading preview..." : "No picture yet: WorkshopVI-Setup > Make menu pictures", x + w * .5f,
              y + imageH * .5f, th::TextSmall, th::TextMuted, 1);
     text(fit(workshop::russian(item->label), w - PX(20), th::TextRow), x + PX(10), y + imageH + PY(18),
          th::TextRow, th::Text, 0);

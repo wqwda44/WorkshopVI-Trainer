@@ -28,6 +28,13 @@
   transaction (Get Paid in Cash), or only counted. Skip This Fare; earnings; two achievements (First Fare, Cabbie).
 - **Bodyguards: Come Back After Restart** (on by default): the squad's models are kept, and after a game restart the
   same squad is hired again a few seconds after the world loads. Dismiss All before quitting to start without them.
+- **Menu pictures for everyone**: the vehicle and weapon pictures in the menu are now made on each player's PC from
+  their own game files (none are shipped). After an install, WorkshopVI-Setup finds the game (CNF-Larp's game-dir.txt,
+  AmericasLauncher's config.json, the folder above mods, or asks) and in about a minute draws all 327 vehicles and
+  decodes all 95 weapon icons into `mods\WorkshopTrainer\previews`; **Make menu pictures** in Setup draws them again.
+  The vehicles are now in colour: each part tinted with its own texture's colour, the body in one of ten real car
+  colours. It runs the bundled vicerpf (MIT) with WorkshopVI's `thumbs` command (`patches/vicerpf-thumbs.patch`). The
+  menu says how to make them when a picture is missing.
 - **Silent Siren** (Vehicles > Doors, Windows & Lights, EXP): emergency vehicles flash their lights with the siren sound muted.
 - **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more
   of them and from closer; their own banner and their own achievement.

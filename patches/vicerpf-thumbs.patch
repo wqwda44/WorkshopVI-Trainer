@@ -1,0 +1,407 @@
+diff --git a/src/convert.rs b/src/convert.rs
+index 05191ba..04ebf60 100644
+--- a/src/convert.rs
++++ b/src/convert.rs
+@@ -145,7 +145,7 @@ fn entry(ctx: &Ctx, data: &[u8], name: &str, virt: u64, base: &Path, dict: &Dict
+         }
+         let mut stores = STORES.lock().unwrap();
+         let game = GAME.get().cloned();
+-        let mut tex = |h: u64| game.as_ref().and_then(|g| stores.get_or_insert_with(|| model::Stores::open(g)).png(h));
++        let mut tex = |h: u64| if std::env::var_os("WORKSHOP_GEOMETRY_ONLY").is_some() { None } else { game.as_ref().and_then(|g| stores.get_or_insert_with(|| model::Stores::open(g)).png(h)) };
+         write(&with_ext(base, "glb"), &model::glb(&crate::safe(name.rsplit('/').next().unwrap_or(name)), &ds, &mut tex)?)?;
+         n.glb += 1;
+     } else if data.starts_with(b"ADAT") {
+diff --git a/src/main.rs b/src/main.rs
+index 47413aa..f88064c 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -19,6 +19,7 @@ mod psin;
+ mod pso;
+ mod refs;
+ mod texttable;
++mod thumbs;
+ mod texture;
+ mod tui;
+ mod unconvert;
+@@ -79,6 +80,24 @@ enum Cmd {
+         #[arg(long)]
+         dds: bool,
+     },
++    /// Menu previews for WorkshopVI Trainer from the game files: vehicle thumbnails and weapon icons
++    Thumbs {
++        /// The game folder (game_scarlett_master.exe, levels.rpf, data/)
++        #[arg(long)]
++        game: PathBuf,
++        /// Lines of `model|path under the game folder`
++        #[arg(long)]
++        vehicles: PathBuf,
++        /// Lines of `weapon hash|texture name64`, both hex
++        #[arg(long)]
++        weapons: PathBuf,
++        /// The previews folder (vehicles/ and weapons/ are made in it)
++        #[arg(short, long)]
++        out: PathBuf,
++        /// Make them again even where they exist
++        #[arg(long)]
++        force: bool,
++    },
+     /// Write an archive's header and table of contents, decrypted, to standard output (for a hex
+     /// editor: docs/rpf9.hexpat is an ImHex pattern for it)
+     Toc { path: String },
+@@ -443,6 +462,7 @@ fn run(cli: Cli) -> Result<()> {
+     }
+     let start = match &cli.cmd {
+         Cmd::Info { path } | Cmd::Toc { path } | Cmd::Convert { path, .. } | Cmd::Ls { path, .. } | Cmd::Cat { path, .. } | Cmd::Extract { path, .. } => split(path)?.0,
++        Cmd::Thumbs { game, .. } => game.clone(),
+         Cmd::Find { dir, .. } | Cmd::Index { dir } | Cmd::Refs { dir, .. } | Cmd::Gui { dir, .. } | Cmd::Mount { dir, .. } | Cmd::Mcp { dir } | Cmd::Names { cmd: NamesCmd::Build { dir, .. } | NamesCmd::Stats { dir } } => dir.clone(),
+         Cmd::Mod { cmd: ModCmd::Pack { game, .. } | ModCmd::Install { game, .. } | ModCmd::Uninstall { game, .. } | ModCmd::Order { game, .. } | ModCmd::Redeploy { game, .. } | ModCmd::Check { game, .. } | ModCmd::Reads { game, .. } | ModCmd::Live { game, .. } } => game.clone(),
+         Cmd::Mod { cmd: ModCmd::Init { .. } | ModCmd::List { .. } } | Cmd::Hash { .. } | Cmd::Whatis { .. } | Cmd::Names { cmd: NamesCmd::Export { .. } } => unreachable!(),
+@@ -461,6 +481,7 @@ fn run(cli: Cli) -> Result<()> {
+             ctx.ls(&a, recursive, long, &mut std::io::stdout().lock())
+         }
+         Cmd::Convert { path, out, recursive, dds } => convert::run(&ctx, &exe_path, &path, &out, recursive, dds),
++        Cmd::Thumbs { game, vehicles, weapons, out, force } => thumbs::run(&ctx, &game, &vehicles, &weapons, &out, force),
+         Cmd::Toc { path } => {
+             let (a, e) = ctx.open(&path)?;
+             if e.is_some() { bail!("{path} is an entry, not an archive") }
+diff --git a/src/thumbs.rs b/src/thumbs.rs
+new file mode 100644
+index 0000000..7e8ff11
+--- /dev/null
++++ b/src/thumbs.rs
+@@ -0,0 +1,335 @@
++//! `thumbs`: menu previews for WorkshopVI Trainer, made on the player's own PC from their own game
++//! files (nothing extracted from the game is shipped). Vehicles: each model's geometry drawn in a
++//! three-quarter view, each part tinted with the average colour of its own diffuse texture, the
++//! body (untextured or near-white paint shaders) in one of a few real car colours. Weapons: the
++//! game's inventory icons, decoded one by one from the texture stores.
++//!
++//!   vicerpf thumbs --game <Game folder> --vehicles vehicles.txt --weapons weapons.txt --out <previews>
++//!
++//! vehicles.txt: `model|path` (path under the game folder, as `convert` takes it); weapons.txt:
++//! `weapon hash (hex)|texture name64 (hex)`. Progress goes to standard output as `progress <done> <total>`.
++use crate::{model, Ctx};
++use anyhow::{bail, Context, Result};
++use std::collections::HashMap;
++use std::io::Write;
++use std::path::Path;
++
++const W: usize = 768;
++const H: usize = 432;
++
++fn lines(p: &Path) -> Result<Vec<(String, String)>> {
++    let text = std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?;
++    Ok(text
++        .lines()
++        .map(str::trim)
++        .filter(|l| !l.is_empty() && !l.starts_with('#'))
++        .filter_map(|l| l.split_once('|').map(|(a, b)| (a.trim().to_string(), b.trim().to_string())))
++        .collect())
++}
++
++/// Average colour of a PNG's visible pixels, sampled on a grid.
++fn average(png_bytes: &[u8]) -> Option<[f32; 3]> {
++    let mut dec = png::Decoder::new(std::io::Cursor::new(png_bytes));
++    dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
++    let mut r = dec.read_info().ok()?;
++    let mut buf = vec![0; r.output_buffer_size()?];
++    let info = r.next_frame(&mut buf).ok()?;
++    let ch = info.color_type.samples();
++    let (w, h) = (info.width as usize, info.height as usize);
++    let step = ((w * h) / 4096).max(1);
++    let (mut sum, mut n) = ([0f32; 3], 0f32);
++    let mut i = 0;
++    while i < w * h {
++        let p = &buf[i * ch..i * ch + ch];
++        let (rgb, a) = match ch {
++            1 => ([p[0]; 3], 255),
++            2 => ([p[0]; 3], p[1]),
++            3 => ([p[0], p[1], p[2]], 255),
++            _ => ([p[0], p[1], p[2]], p[3]),
++        };
++        if a > 40 {
++            for k in 0..3 {
++                sum[k] += rgb[k] as f32;
++            }
++            n += 1.;
++        }
++        i += step;
++    }
++    (n > 0.).then(|| [sum[0] / n, sum[1] / n, sum[2] / n])
++}
++
++/// A car colour for the model, the same every time.
++fn paint(model: &str) -> [f32; 3] {
++    const P: [[f32; 3]; 10] = [
++        [178., 34., 34.], [22., 66., 140.], [235., 235., 230.], [74., 78., 88.], [160., 165., 170.],
++        [214., 120., 20.], [30., 110., 70.], [235., 190., 30.], [95., 25., 120.], [20., 140., 170.],
++    ];
++    let h = model.bytes().fold(2166136261u32, |h, b| (h ^ b as u32).wrapping_mul(16777619));
++    P[h as usize % P.len()]
++}
++
++fn is_paint(c: Option<[f32; 3]>) -> bool {
++    match c {
++        None => true,
++        Some([r, g, b]) => {
++            let (hi, lo) = (r.max(g).max(b), r.min(g).min(b));
++            hi > 165. && hi - lo < 28.
++        }
++    }
++}
++
++/// The model drawn into an RGB image of W x H (twice the final size).
++fn render(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3]) -> Result<Vec<u8>> {
++    let mut light = [-0.45f32, 0.8, -0.4];
++    norm(&mut light);
++    let mut tris: Vec<([[f32; 3]; 3], [f32; 3])> = Vec::new();
++    for d in ds {
++        let cols: Vec<[f32; 3]> = d
++            .diffuse
++            .iter()
++            .map(|h| {
++                let c = h.and_then(|h| colour_of(Some(h)));
++                if is_paint(c) { body } else { c.unwrap() }
++            })
++            .collect();
++        for g in &d.geometries {
++            if g.indices.len() < 3 {
++                continue;
++            }
++            let col = cols.get(g.shader).copied().unwrap_or(body);
++            let p: Vec<[f32; 3]> = g.positions.iter().map(|p| [p[0], p[2], -p[1]]).collect();
++            for t in g.indices.chunks_exact(3) {
++                let (Some(a), Some(b), Some(c)) = (p.get(t[0] as usize), p.get(t[1] as usize), p.get(t[2] as usize)) else { continue };
++                tris.push(([*a, *b, *c], col));
++            }
++        }
++    }
++    if tris.is_empty() {
++        bail!("no triangles");
++    }
++    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
++    for (t, _) in &tris {
++        for v in t {
++            for k in 0..3 {
++                lo[k] = lo[k].min(v[k]);
++                hi[k] = hi[k].max(v[k]);
++            }
++        }
++    }
++    let centre = [(lo[0] + hi[0]) / 2., (lo[1] + hi[1]) / 2., (lo[2] + hi[2]) / 2.];
++    let mut cam = [1.2f32, 0.75, 1.8];
++    norm(&mut cam);
++    let mut right = cross([0., 1., 0.], cam);
++    norm(&mut right);
++    let up = cross(cam, right);
++    let proj = |v: [f32; 3]| {
++        let q = [v[0] - centre[0], v[1] - centre[1], v[2] - centre[2]];
++        (dot(q, right), -dot(q, up), dot(q, cam))
++    };
++    let (mut pmin, mut pmax) = ([f32::MAX; 2], [f32::MIN; 2]);
++    let mut flat: Vec<([[f32; 2]; 3], f32, [u8; 3])> = Vec::with_capacity(tris.len());
++    for (t, col) in &tris {
++        let mut s = [[0f32; 2]; 3];
++        let mut depth = 0.;
++        for (i, v) in t.iter().enumerate() {
++            let (x, y, z) = proj(*v);
++            s[i] = [x, y];
++            depth += z / 3.;
++            pmin = [pmin[0].min(x), pmin[1].min(y)];
++            pmax = [pmax[0].max(x), pmax[1].max(y)];
++        }
++        let mut n = cross(sub(t[1], t[0]), sub(t[2], t[0]));
++        let len = dot(n, n).sqrt().max(1e-12);
++        n = [n[0] / len, n[1] / len, n[2] / len];
++        let bright = 0.42 + 0.68 * dot(n, light).abs();
++        // dark textures (tyres, trim) are lifted a little so they read against the background
++        let lift = |v: f32| (v.max(38.) * bright).min(255.) as u8;
++        let c = [lift(col[0]), lift(col[1]), lift(col[2])];
++        flat.push((s, depth, c));
++    }
++    let scale = (693. / (pmax[0] - pmin[0]).max(1e-6)).min(351. / (pmax[1] - pmin[1]).max(1e-6));
++    let mid = [(pmin[0] + pmax[0]) / 2., (pmin[1] + pmax[1]) / 2.];
++    for f in &mut flat {
++        for p in &mut f.0 {
++            *p = [(p[0] - mid[0]) * scale + 384., (p[1] - mid[1]) * scale + 214.5];
++        }
++    }
++    flat.retain(|f| area(&f.0).abs() > 0.9);
++    flat.sort_by(|a, b| a.1.total_cmp(&b.1));
++    let mut img = vec![0u8; W * H * 3];
++    for px in img.chunks_exact_mut(3) {
++        px.copy_from_slice(&[0x16, 0x23, 0x2d]);
++    }
++    // the shadow under it
++    let (ex, ey, rx, ry) = (387f32, 378f32, 291f32, 33f32);
++    for y in 0..H {
++        for x in 0..W {
++            let (dx, dy) = ((x as f32 - ex) / rx, (y as f32 - ey) / ry);
++            if dx * dx + dy * dy <= 1. {
++                img[(y * W + x) * 3..(y * W + x) * 3 + 3].copy_from_slice(&[0x10, 0x1a, 0x22]);
++            }
++        }
++    }
++    for (t, _, c) in &flat {
++        fill(&mut img, t, *c);
++    }
++    Ok(img)
++}
++
++fn fill(img: &mut [u8], t: &[[f32; 2]; 3], c: [u8; 3]) {
++    let x0 = t.iter().map(|p| p[0]).fold(f32::MAX, f32::min).floor().max(0.) as usize;
++    let x1 = (t.iter().map(|p| p[0]).fold(f32::MIN, f32::max).ceil() as isize).min(W as isize - 1);
++    let y0 = t.iter().map(|p| p[1]).fold(f32::MAX, f32::min).floor().max(0.) as usize;
++    let y1 = (t.iter().map(|p| p[1]).fold(f32::MIN, f32::max).ceil() as isize).min(H as isize - 1);
++    if x1 < 0 || y1 < 0 {
++        return;
++    }
++    let a = area(t);
++    if a == 0. {
++        return;
++    }
++    for y in y0..=y1 as usize {
++        for x in x0..=x1 as usize {
++            let p = [x as f32 + 0.5, y as f32 + 0.5];
++            let w0 = edge(t[1], t[2], p) / a;
++            let w1 = edge(t[2], t[0], p) / a;
++            let w2 = edge(t[0], t[1], p) / a;
++            if w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4 {
++                img[(y * W + x) * 3..(y * W + x) * 3 + 3].copy_from_slice(&c);
++            }
++        }
++    }
++}
++
++fn area(t: &[[f32; 2]; 3]) -> f32 {
++    edge(t[0], t[1], t[2])
++}
++fn edge(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
++    (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
++}
++fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
++    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
++}
++fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
++    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
++}
++fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
++    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
++}
++fn norm(v: &mut [f32; 3]) {
++    let l = dot(*v, *v).sqrt().max(1e-12);
++    *v = [v[0] / l, v[1] / l, v[2] / l];
++}
++
++/// Half size (2x2 box filter) as PNG.
++fn png_half(img: &[u8]) -> Result<Vec<u8>> {
++    let (w, h) = (W / 2, H / 2);
++    let mut out = vec![0u8; w * h * 3];
++    for y in 0..h {
++        for x in 0..w {
++            for k in 0..3 {
++                let s: u32 = [(2 * y, 2 * x), (2 * y, 2 * x + 1), (2 * y + 1, 2 * x), (2 * y + 1, 2 * x + 1)]
++                    .iter()
++                    .map(|&(yy, xx)| img[(yy * W + xx) * 3 + k] as u32)
++                    .sum();
++                out[(y * w + x) * 3 + k] = (s / 4) as u8;
++            }
++        }
++    }
++    let mut bytes = Vec::new();
++    {
++        let mut e = png::Encoder::new(&mut bytes, w as u32, h as u32);
++        e.set_color(png::ColorType::Rgb);
++        e.set_depth(png::BitDepth::Eight);
++        e.write_header()?.write_image_data(&out)?;
++    }
++    Ok(bytes)
++}
++
++pub fn run(ctx: &Ctx, game: &Path, vehicles: &Path, weapons: &Path, out: &Path, force: bool) -> Result<()> {
++    let cars = lines(vehicles)?;
++    let guns = lines(weapons)?;
++    let total = cars.len() + guns.len();
++    let mut stores = model::Stores::open(game);
++    let mut avg: HashMap<u64, Option<[f32; 3]>> = HashMap::new();
++    let (mut done, mut made, mut failed) = (0usize, 0usize, 0usize);
++    let stdout = std::io::stdout();
++    let say = |done: usize| {
++        let mut o = stdout.lock();
++        let _ = writeln!(o, "progress {done} {total}");
++        let _ = o.flush();
++    };
++    std::fs::create_dir_all(out.join("vehicles"))?;
++    std::fs::create_dir_all(out.join("weapons"))?;
++    for (name, path) in &cars {
++        done += 1;
++        let dest = out.join("vehicles").join(format!("{name}.png"));
++        if !force && dest.exists() {
++            say(done);
++            continue;
++        }
++        let res = (|| -> Result<()> {
++            let full = game.join(path);
++            let (a, e) = ctx.open(&full.to_string_lossy())?;
++            let e = e.context("not an entry")?;
++            let data = a.read(&ctx.exe, &e)?;
++            let ds = model::drawables(&data, e.virt as usize)?;
++            let body = paint(name);
++            let img = render(&ds, &mut |h| h.and_then(|h| *avg.entry(h).or_insert_with(|| stores.png(h).and_then(|p| average(&p)))), body)?;
++            std::fs::write(&dest, png_half(&img)?)?;
++            Ok(())
++        })();
++        match res {
++            Ok(()) => made += 1,
++            Err(err) => {
++                failed += 1;
++                eprintln!("{name}: {err:#}");
++            }
++        }
++        say(done);
++    }
++    let mut missing: Vec<(String, u64)> = Vec::new();
++    for (weapon, tex) in &guns {
++        done += 1;
++        let dest = out.join("weapons").join(format!("{}.png", weapon.to_ascii_lowercase()));
++        if force || !dest.exists() {
++            let Ok(h) = u64::from_str_radix(tex, 16) else { failed += 1; continue };
++            match stores.png(h) {
++                Some(png) => {
++                    std::fs::write(&dest, png)?;
++                    made += 1;
++                }
++                None => missing.push((weapon.to_ascii_lowercase(), h)),
++            }
++        }
++        say(done);
++    }
++    // Icons the piecewise read couldn't decode: read the UI store whole, once, and take just those.
++    if !missing.is_empty() {
++        let ui = game.join("data").join("ttdb").join("ui").join("ttdb_ui.ttpf");
++        match bcpack::ttpf::Store::open(&ui) {
++            Ok(st) => {
++                let textures = st.textures().unwrap_or_default();
++                for (weapon, h) in missing.drain(..) {
++                    let png = textures.iter().find(|t| t.hash == h).and_then(|t| crate::texture::store_png(&st, t).ok());
++                    match png {
++                        Some(png) => {
++                            std::fs::write(out.join("weapons").join(format!("{weapon}.png")), png)?;
++                            made += 1;
++                        }
++                        None => {
++                            failed += 1;
++                            eprintln!("weapon {weapon}: icon {h:016x} not found");
++                        }
++                    }
++                }
++            }
++            Err(err) => {
++                failed += missing.len();
++                eprintln!("{}: {err:#}", ui.display());
++            }
++        }
++    }
++    println!("done {made} made, {failed} failed");
++    Ok(())
++}

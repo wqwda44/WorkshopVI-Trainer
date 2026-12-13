@@ -1330,3 +1330,4 @@
 {"Drive a fare to their stop in the Taxi Job.", "Довези пассажира в работе таксистом."},
 {"Cabbie", "Таксист"},
 {"Drive 25 fares in the Taxi Job.", "Довези 25 пассажиров в работе таксистом."},
+{"No picture yet: WorkshopVI-Setup > Make menu pictures", "Картинки ещё нет: WorkshopVI-Setup → «Создать картинки меню»"},

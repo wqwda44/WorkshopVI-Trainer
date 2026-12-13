@@ -10,6 +10,12 @@
 // against the release's SHA256SUMS, unpacks it to %TEMP%\WorkshopVI-update\<version> and starts that version's
 // installer. Install.ps1 leaves a copy of this program in <mods>\WorkshopTrainer, which starts in that update-only
 // mode (there's no Install.ps1 next to it). /update-test downloads the latest release even when it isn't newer.
+//
+// Previews (1.2.0): the menu's vehicle and weapon pictures are made on this PC from the player's own game files (none
+// are shipped): after an install, or with "Make previews", the bundled tools\previews\vicerpf.exe (vicerpf, MIT, with
+// WorkshopVI's `thumbs` command) draws every vehicle and decodes every weapon icon into <mods>\WorkshopTrainer\previews.
+// The game folder comes from the runners' own settings (CNF's game-dir.txt, AmericasLauncher's config.json), the folder
+// above mods, or the player picks it.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -19,7 +25,9 @@
 #include <shobjidl.h>
 #include <tlhelp32.h>
 
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -262,6 +270,7 @@ workshop::update::Version installedVersion(const std::wstring& mods) {
 struct Job {
     std::atomic<bool> done{false}, cancel{false}, ok{false};
     std::atomic<uint64_t> got{0}, total{0};
+    bool items = false;  // got / total count pictures, not bytes
     std::string why;  // written by the worker before done
 };
 
@@ -284,7 +293,8 @@ HRESULT CALLBACK progressProc(HWND hwnd, UINT msg, WPARAM, LPARAM, LONG_PTR data
     if (c->bar) {
         SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_POS, WPARAM(total ? got * 1000 / total : 0), 0);
         wchar_t buf[96];
-        swprintf_s(buf, L"%.1f / %.1f %s", double(got) / 1048576.0, double(total) / 1048576.0, T(L"МБ", L"MB"));
+        if (c->job->items) swprintf_s(buf, L"%llu / %llu", (unsigned long long)got, (unsigned long long)total);
+        else swprintf_s(buf, L"%.1f / %.1f %s", double(got) / 1048576.0, double(total) / 1048576.0, T(L"МБ", L"MB"));
         c->text = buf;
         SendMessageW(hwnd, TDM_SET_ELEMENT_TEXT, TDE_CONTENT, LPARAM(c->text.c_str()));
     }
@@ -326,6 +336,148 @@ std::wstring mb(double bytes) {
     wchar_t buf[32];
     swprintf_s(buf, L"%.1f", bytes / 1048576.0);
     return buf;
+}
+
+// ---- previews ----
+bool isGameDir(const std::wstring& d) { return !d.empty() && exists(d + L"\\game_scarlett_master.exe") && exists(d + L"\\levels.rpf"); }
+
+std::wstring readUtf8(const std::wstring& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return L"";
+    std::stringstream ss;
+    ss << f.rdbuf();
+    std::string b = ss.str();
+    if (b.size() >= 3 && (unsigned char)b[0] == 0xEF && (unsigned char)b[1] == 0xBB && (unsigned char)b[2] == 0xBF) b.erase(0, 3);
+    return setupdl::widen(b);
+}
+
+std::wstring trim(std::wstring s) {
+    while (!s.empty() && iswspace(s.back())) s.pop_back();
+    size_t i = 0;
+    while (i < s.size() && iswspace(s[i])) ++i;
+    return s.substr(i);
+}
+
+// "GameFolder": "C:\\...\\Game" in AmericasLauncher's config.json (JSON-escaped backslashes).
+std::wstring jsonString(const std::wstring& text, const wchar_t* key) {
+    const size_t k = text.find(std::wstring(L"\"") + key + L"\"");
+    if (k == std::wstring::npos) return L"";
+    const size_t q = text.find(L'"', text.find(L':', k) + 1);
+    if (q == std::wstring::npos) return L"";
+    std::wstring out;
+    for (size_t i = q + 1; i < text.size() && text[i] != L'"'; ++i) {
+        if (text[i] == L'\\' && i + 1 < text.size()) ++i;
+        out.push_back(text[i]);
+    }
+    return out;
+}
+
+// The game folder: from the runners' own settings, else the folder above mods (some runners keep mods in it).
+std::wstring findGame(const std::wstring& mods) {
+    const std::wstring local = env(L"LOCALAPPDATA");
+    std::vector<std::wstring> cands;
+    for (const wchar_t* r : {L"CNF-Larp-Community", L"larp", L"darner", L"victory", L"revictory"})
+        cands.push_back(trim(readUtf8(local + L"\\" + r + L"\\game-dir.txt")));
+    const std::wstring cfg = readUtf8(local + L"\\AmericasLauncher\\config.json");
+    cands.push_back(jsonString(cfg, L"GameFolder"));
+    const std::wstring up = mods.substr(0, mods.find_last_of(L"\\/"));
+    cands.push_back(up);
+    cands.push_back(up + L"\\Game");
+    for (const std::wstring& c : cands)
+        if (isGameDir(c)) return c;
+    return L"";
+}
+
+int countFiles(const std::wstring& dir) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*.png").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    int n = 0;
+    do ++n; while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return n;
+}
+
+int previewCount(const std::wstring& mods) {
+    return countFiles(mods + L"\\WorkshopTrainer\\previews\\vehicles") + countFiles(mods + L"\\WorkshopTrainer\\previews\\weapons");
+}
+
+// Runs the bundled vicerpf thumbs into <mods>\WorkshopTrainer\previews, with a progress bar. Returns a line for the
+// final message (empty when it was skipped).
+std::wstring makePreviews(const wchar_t* title, const std::wstring& dir, const std::wstring& mods, bool force) {
+    const std::wstring tool = dir + L"\\tools\\previews";
+    if (!exists(tool + L"\\vicerpf.exe")) return L"";
+    std::wstring game = findGame(mods);
+    if (game.empty()) {
+        const int r = message(title, T(L"Где игра?", L"Where is the game?"),
+                              T(L"Для картинок машин и оружия в меню нужна папка игры (в ней game_scarlett_master.exe и levels.rpf). Картинки "
+                                L"рисуются из ваших файлов игры на этом ПК. Указать папку?",
+                                L"The menu's vehicle and weapon pictures are drawn from your game files on this PC: they need the game "
+                                L"folder (with game_scarlett_master.exe and levels.rpf). Pick it?"),
+                              TD_INFORMATION_ICON, TDCBF_YES_BUTTON | TDCBF_NO_BUTTON);
+        if (r != IDYES) return T(L"Картинки меню пропущены.", L"Menu pictures skipped.");
+        game = pickFolder(nullptr);
+        if (!isGameDir(game)) return T(L"Картинки меню пропущены: это не папка игры.", L"Menu pictures skipped: that isn't the game folder.");
+    }
+    const std::wstring out = mods + L"\\WorkshopTrainer\\previews";
+    CreateDirectoryW((mods + L"\\WorkshopTrainer").c_str(), nullptr);
+    std::wstring cmd = L"\"" + tool + L"\\vicerpf.exe\" thumbs --game \"" + game + L"\" --vehicles \"" + tool + L"\\vehicles.txt\" --weapons \"" + tool +
+                       L"\\weapons.txt\" --out \"" + out + L"\"";
+    if (force) cmd += L" --force";
+    auto job = std::make_shared<Job>();
+    job->items = true;
+    auto made = std::make_shared<std::string>();
+    const bool finished = runWithProgress(title, T(L"Рисую картинки машин и оружия из файлов игры…", L"Drawing vehicle and weapon pictures from the game files…"),
+                                          job, [cmd, tool, made](Job& j) {
+        SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
+        HANDLE rd = nullptr, wr = nullptr;
+        if (!CreatePipe(&rd, &wr, &sa, 0)) { j.why = "pipe"; return; }
+        SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0);
+        HANDLE nul = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
+        STARTUPINFOW si{sizeof si};
+        si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+        si.wShowWindow = SW_HIDE;
+        si.hStdOutput = wr;
+        si.hStdError = nul;
+        PROCESS_INFORMATION pi{};
+        std::vector<wchar_t> line(cmd.begin(), cmd.end());
+        line.push_back(0);
+        if (!CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, tool.c_str(), &si, &pi)) {
+            CloseHandle(rd); CloseHandle(wr); CloseHandle(nul);
+            j.why = "start";
+            return;
+        }
+        CloseHandle(wr);
+        CloseHandle(nul);
+        std::string pending;
+        char buf[4096];
+        DWORD n = 0;
+        while (ReadFile(rd, buf, sizeof buf, &n, nullptr) && n) {
+            if (j.cancel) { TerminateProcess(pi.hProcess, 1); break; }
+            pending.append(buf, n);
+            size_t nl;
+            while ((nl = pending.find('\n')) != std::string::npos) {
+                const std::string l = pending.substr(0, nl);
+                pending.erase(0, nl + 1);
+                unsigned long long a = 0, b = 0;
+                if (sscanf_s(l.c_str(), "progress %llu %llu", &a, &b) == 2) { j.total = b; j.got = a; }
+                else if (l.rfind("done ", 0) == 0) *made = l;
+            }
+        }
+        CloseHandle(rd);
+        WaitForSingleObject(pi.hProcess, 60000);
+        DWORD code = 1;
+        GetExitCodeProcess(pi.hProcess, &code);
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        j.ok = code == 0;
+    });
+    if (!finished) return T(L"Картинки меню: остановлено, нарисованные остались.", L"Menu pictures: stopped; the ones drawn are kept.");
+    const int have = previewCount(mods);
+    if (!job->ok && have == 0) return T(L"Картинки меню не получились (файлы игры не прочитались).", L"Menu pictures failed (the game files couldn't be read).");
+    wchar_t text[160];
+    swprintf_s(text, T(L"Картинки меню готовы: %d (машины и оружие, из ваших файлов игры).", L"Menu pictures ready: %d (vehicles and weapons, from your game files)."), have);
+    return text;
 }
 
 // Asks GitHub for the latest release; when it's newer, downloads, checks, unpacks and starts its installer.
@@ -482,7 +634,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     for (size_t i = 0; i < found.size(); ++i) radios.push_back({int(100 + i), found[i].label.c_str()});
     radios.push_back({99, T(L"Другая папка…", L"Another folder…")});
     const TASKDIALOG_BUTTON buttons[] = {{IDOK, T(L"Установить / обновить", L"Install / update")}, {2000, T(L"Удалить", L"Uninstall")},
-                                         {2001, T(L"Проверить обновления", L"Check for updates")}};
+                                         {2001, T(L"Проверить обновления", L"Check for updates")},
+                                         {2002, T(L"Создать картинки меню", L"Make menu pictures")}};
 
     TASKDIALOGCONFIG c{sizeof c};
     c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
@@ -497,13 +650,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     c.cRadioButtons = UINT(radios.size());
     c.pRadioButtons = radios.data();
     c.nDefaultRadioButton = radios.front().nButtonID;
-    c.cButtons = 3;
+    c.cButtons = 4;
     c.pButtons = buttons;
     c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
     c.pszFooterIcon = TD_INFORMATION_ICON;
     c.pszFooter = T(L"Игра 1.0.2.1 · сюжетный режим · t.me/WorkshopVI", L"Game 1.0.2.1 · story mode · t.me/WorkshopVI");
     int pressed = 0, radio = 0;
-    if (FAILED(TaskDialogIndirect(&c, &pressed, &radio, nullptr)) || (pressed != IDOK && pressed != 2000 && pressed != 2001)) return 1;
+    if (FAILED(TaskDialogIndirect(&c, &pressed, &radio, nullptr)) || (pressed != IDOK && pressed != 2000 && pressed != 2001 && pressed != 2002)) return 1;
     if (pressed == 2001) {
         const int r = checkForUpdates(title);
         CoUninitialize();
@@ -516,6 +669,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         const int r = uninstall(title, mods);
         CoUninitialize();
         return r;
+    }
+    if (pressed == 2002) {
+        const std::wstring result = makePreviews(title, dir, mods, true);
+        message(title, T(L"Картинки меню", L"Menu pictures"), result.empty() ? std::wstring(T(L"В этом архиве нет генератора картинок.", L"This package has no picture maker.")) : result,
+                TD_INFORMATION_ICON);
+        CoUninitialize();
+        return 0;
     }
     const std::wstring current = installedEntry(mods);
     if (!current.empty() && sameFile(current, dir + L"\\mods\\WorkshopTrainer.asi") &&
@@ -543,6 +703,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
+    const std::wstring pictures = previewCount(mods) >= 400 ? std::wstring() : makePreviews(title, dir, mods, false);
     const TASKDIALOG_BUTTON done[] = {{1000, T(L"Открыть папку mods", L"Open the mods folder")}, {IDOK, T(L"Готово", L"Done")}};
     TASKDIALOGCONFIG d{sizeof d};
     d.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
@@ -550,7 +711,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     d.pszMainIcon = TD_INFORMATION_ICON;
     d.pszMainInstruction = T(L"Трейнер установлен", L"The trainer is installed");
     const std::wstring body = std::wstring(T(L"Запустите игру как обычно, загрузите сюжетный режим и нажмите F3 (или RB + ← на геймпаде).\n\nПапка: ",
-                                             L"Start the game as usual, load story mode and press F3 (or RB + ← on a controller).\n\nFolder: ")) + mods;
+                                             L"Start the game as usual, load story mode and press F3 (or RB + ← on a controller).\n\nFolder: ")) + mods +
+                              (pictures.empty() ? std::wstring() : L"\n\n" + pictures);
     d.pszContent = body.c_str();
     d.cButtons = 2;
     d.pButtons = done;
