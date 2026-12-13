@@ -247,6 +247,8 @@ void resetEffects() {
     modes::reset();
     taxi::reset();
     police::reset();
+    objects::reset();
+    jobs2::reset();
     fun2::reset();
     weapons::reset();
     vehicles::reset();

@@ -1,5 +1,25 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.3.0 (2026-12-14)
+
+- **Object Editor** (World > Object Editor): place any of the game's 11,219 prop archetypes (`data/props.txt`, 15
+  categories: ramps and racing, barriers and cones, containers, furniture, lights, signs, food, tools, beach...; or
+  search by name). An object appears on the ground in front of you; select it and move it (rows with a step, or Edit
+  With Keys: arrows relative to the camera, Page Up / Page Down, Q / E to turn, Shift faster, Alt finer), tilt, roll,
+  straighten, set on the ground, bring to you, freeze or unfreeze, copy, delete; collision on or off; up to 150
+  objects. **Scenes**: save everything you placed under a name (`WorkshopTrainer\scenes\<name>.txt`) and place it
+  again later. Creation is ViceHook's spawnObject after the model loads; the list comes from the public name list
+  (`tools/make_props_list.py`), and a model this build rejects says so.
+- **More jobs** (World > Jobs): **Firefighter** (a fire at a named place; on foot, aim at the flames and they go
+  out along your line of sight, or use a fire truck's cannon; paid by the fires out and the time left), **Courier**
+  (pick up a package, deliver it against the clock) and **Car Delivery** (take a marked parked car to the client; paid
+  by distance less the damage). Two achievements (Smoke Eater, Special Delivery): 32 in all.
+- **Menu pictures for animals** (92 of 94, drawn from the side in their own textures) and **hair** where a
+  character's kit has a real hair mesh (most of the game's hair is strand hair, drawn by a system the pictures don't
+  cover). The part list now has 2,287 of the Peds menu's 2,319 models.
+- gtavimods: the mod page has six screenshots and the 1.2.0 description (sent for moderation); PortWatch lists the
+  trainer (`.portwatch` holds its ownership line).
+
 ## Workshop Trainer 1.2.0 (2026-12-13)
 
 - **Achievements**, a new top-level section: 30 achievements with points (630 G in all) for driving, stunts, the

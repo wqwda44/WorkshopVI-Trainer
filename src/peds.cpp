@@ -125,8 +125,8 @@ void addModelItems(ui::Menu& menu, const std::vector<int>& idx, const std::strin
         menu.action(pretty, util::fmt("%s this ped. Model \"%s\", key 0x%016llX, %s.", spawn ? "Spawn" : "Become", m.name.c_str(), (unsigned long long)key, st),
                     [key, pretty, spawn] { if (spawn) spawnBeside(key, pretty); else become(key, pretty); });
         // drawn by WorkshopVI-Setup from the player's game files (1.2.0): the model's kit, first outfit, illustrative colours
-        if (m.category != "Animals")  // animals aren't MetaPed kits: no picture is made for them
-            menu.pic("previews/peds/" + m.name + ".png", "The model's first outfit; colours are illustrative.");
+        menu.pic("previews/peds/" + m.name + ".png", m.category == "Animals" ? "The model in its own textures."
+                                                                              : "The model's first outfit; colours are illustrative.");
         if (m.state < 0) menu.na();
     }
 }

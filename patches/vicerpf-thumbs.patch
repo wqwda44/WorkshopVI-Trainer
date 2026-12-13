@@ -69,10 +69,10 @@ index 47413aa..639993c 100644
              if e.is_some() { bail!("{path} is an entry, not an archive") }
 diff --git a/src/thumbs.rs b/src/thumbs.rs
 new file mode 100644
-index 0000000..2ae56df
+index 0000000..a216a3f
 --- /dev/null
 +++ b/src/thumbs.rs
-@@ -0,0 +1,442 @@
+@@ -0,0 +1,455 @@
 +//! `thumbs`: menu previews for WorkshopVI Trainer, made on the player's own PC from their own game
 +//! files (nothing extracted from the game is shipped). Vehicles: each model's geometry drawn in a
 +//! three-quarter view, each part tinted with the average colour of its own diffuse texture, the
@@ -184,6 +184,10 @@ index 0000000..2ae56df
 +            const P: [[f32; 3]; 6] = [[52., 74., 120.], [34., 34., 38.], [176., 156., 118.], [96., 98., 104.], [40., 48., 70.], [86., 110., 150.]];
 +            if uniform { [30., 34., 48.] } else { P[h("bottom") % P.len()] }
 +        }
++        "hair" => {
++            const P: [[f32; 3]; 5] = [[34., 26., 22.], [70., 48., 30.], [24., 22., 22.], [150., 110., 60.], [200., 170., 110.]];
++            P[h("hair") % P.len()]
++        }
 +        "shoes" => {
 +            const P: [[f32; 3]; 4] = [[44., 34., 30.], [30., 30., 32.], [228., 228., 224.], [110., 76., 50.]];
 +            P[h("shoes") % P.len()]
@@ -203,13 +207,13 @@ index 0000000..2ae56df
 +
 +/// As render; `tints` (one per drawable, when given) colour each drawable whole: MetaPed clothes are tinted from a
 +/// palette at run time, their textures are grey.
-+fn render_tinted(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3], ped: bool, tints: &[Tint]) -> Result<Vec<u8>> {
++fn render_tinted(ds: &[model::Drawable], colour_of: &mut dyn FnMut(Option<u64>) -> Option<[f32; 3]>, body: [f32; 3], ped: bool, tints: &[Option<Tint>]) -> Result<Vec<u8>> {
 +    // peds: seen from the front, lit from the front; every part in its own texture's colour
 +    let mut light = if ped { [-0.3f32, 0.5, 0.8] } else { [-0.45f32, 0.8, -0.4] };
 +    norm(&mut light);
 +    let mut tris: Vec<([[f32; 3]; 3], [f32; 3], f32)> = Vec::new();
 +    for (di, d) in ds.iter().enumerate() {
-+        let tint = tints.get(di).copied();
++        let tint = tints.get(di).copied().flatten();
 +        let cols: Vec<[f32; 3]> = d
 +            .diffuse
 +            .iter()
@@ -439,10 +443,15 @@ index 0000000..2ae56df
 +            let mut ds = Vec::new();
 +            let mut tints = Vec::new();
 +            let mut tone = "base";
++            let mut side = false;
 +            for item in parts.split(';').filter(|p| !p.is_empty()) {
 +                let (kind, path) = item.split_once(':').unwrap_or(("top", item));
 +                if kind == "tone" {
 +                    tone = path;
++                    continue;
++                }
++                if kind == "view" {
++                    side = path == "side";  // animals: the three-quarter view, in their own textures
 +                    continue;
 +                }
 +                let full = game.join(path);
@@ -450,14 +459,18 @@ index 0000000..2ae56df
 +                let Some(e) = e else { continue };
 +                let Ok(data) = a.read(&ctx.exe, &e) else { continue };
 +                if let Ok(d) = model::drawables(&data, e.virt as usize) {
-+                    let c = (ped_colour(name, kind, tone), match kind { "skin" => 0.0, "outer" => 0.03, "shoes" => 0.02, _ => 0.015 });
++                    let c = if kind == "tex" { None } else { Some((ped_colour(name, kind, tone), match kind { "skin" => 0.0, "outer" => 0.03, "shoes" => 0.02, "hair" => 0.02, _ => 0.015 })) };
 +                    for x in d {
 +                        ds.push(x);
 +                        tints.push(c);
 +                    }
 +                }
 +            }
-+            let img = render_tinted(&ds, &mut |_| None, [176., 146., 128.], true, &tints)?;
++            let img = if side {
++                render_tinted(&ds, &mut |h| h.and_then(|h| *avg.entry(h).or_insert_with(|| stores.png(h).and_then(|p| average(&p)))), [120., 100., 80.], false, &tints)?
++            } else {
++                render_tinted(&ds, &mut |_| None, [176., 146., 128.], true, &tints)?
++            };
 +            std::fs::write(&dest, png_half(&img)?)?;
 +            Ok(())
 +        })();

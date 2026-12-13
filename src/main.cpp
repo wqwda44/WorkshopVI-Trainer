@@ -88,9 +88,11 @@ void buildMenus() {
     wsport3::chaosRows(chaosM);
     const int challenges = extras::buildChallenges();
     modes::challengeRows(challenges);
+    const int objectsM = objects::buildMenu();
     const int jobsM = ui::create("Jobs");
     police::rows(jobsM);
     taxi::rows(jobsM);
+    jobs2::rows(jobsM);
     modes::weaponRows(weaponsM);
     modes::worldRows(timeM);
     fun2::timeRows(timeM);
@@ -221,7 +223,8 @@ void buildMenus() {
         .link("People & NPCs", people, "NPC inspector, spawning people and bodyguards.")
         .link("Chaos & Fun", chaosM, "Hurricane, Florida Man, road rage, meteor shower, black hole, force field.")
         .link("Challenges", challenges, "Survival waves and zombies, treasure hunt, speed bomb and bounty contracts.")
-        .link("Jobs", jobsM, "Police officer, taxi driver and paramedic: calls, fares and patients, paid in cash.")
+        .link("Jobs", jobsM, "Police officer, firefighter, paramedic, taxi driver, courier and car delivery, paid in cash.")
+        .link("Object Editor", objectsM, "Place any of the game's 11,000+ objects: ramps, barriers, containers, furniture. Move, turn, save scenes.")
         .link("Mission", mission, "Controls for the current mission.");
 
     // ---- Teleport & Map ----
@@ -255,7 +258,7 @@ void buildMenus() {
         .link("Vehicles", garage, "Spawn, repair, tune, drive tricks, autopilot and time trials.")
         .link("World", environment, "Weather and time, traffic, NPCs, bodyguards, chaos.")
         .link("Stream Mode (TikTok & Twitch)", liveM, "Viewers of your TikTok LIVE or Twitch stream set off effects with gifts, bits, subs, likes and chat votes; Auto-Chaos without a stream.")
-        .link("Achievements", achievementsM, "30 achievements for driving, stunts, challenges and streams, with points and popups.")
+        .link("Achievements", achievementsM, "32 achievements for driving, stunts, challenges and streams, with points and popups.")
         .link("Teleport & Map", map, "Waypoint, bookmarks and the location catalogue.")
         .link("ESP & Camera", camera, "ESP, radar, free camera, first person, hide the game HUD.")
         .link("Settings", settingsM, "Controls, appearance, hotkeys and diagnostics.");
@@ -360,6 +363,8 @@ void uiMain() {
             achievements::draw();
             taxi::draw();
             police::draw();
+            objects::draw();
+            jobs2::draw();
             drive::draw();
             performance::stamp(2);
             settingsm::tick(now);
@@ -368,6 +373,8 @@ void uiMain() {
             achievements::tick(now);
             taxi::tick(now);
             police::tick(now);
+            objects::tick(now);
+            jobs2::tick(now);
         }
         if(g_unloaded)inputgate::tick(false);
         WAIT(0);

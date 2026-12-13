@@ -15,7 +15,7 @@ namespace workshop::ach {
 // What is counted. Kind::Best keeps the highest value seen (top speed...), Kind::Total adds up (distance...).
 enum class Stat : uint8_t {
     Spawns, TopSpeed, AirTime, DriveMeters, FlyMeters, FootMeters, Wanted, Wasted, Teleports,
-    SurvivalWave, SurvivalKills, ZombieKills, Treasures, ChaosEffects, PlayMinutes, TaxiFares, PoliceArrests, Patients, Count
+    SurvivalWave, SurvivalKills, ZombieKills, Treasures, ChaosEffects, PlayMinutes, TaxiFares, PoliceArrests, Patients, FiresOut, Deliveries, Count
 };
 enum class Kind : uint8_t { Total, Best };
 
@@ -25,7 +25,7 @@ inline constexpr StatInfo kStats[] = {
     {"fly_m", Kind::Total},        {"foot_m", Kind::Total},       {"wanted", Kind::Best},       {"wasted", Kind::Total},
     {"teleports", Kind::Total},    {"survival_wave", Kind::Best}, {"survival_kills", Kind::Total}, {"zombie_kills", Kind::Total},
     {"treasures", Kind::Total},    {"chaos_effects", Kind::Total}, {"play_min", Kind::Total},    {"taxi_fares", Kind::Total},
-    {"police_arrests", Kind::Total}, {"patients", Kind::Total},
+    {"police_arrests", Kind::Total}, {"patients", Kind::Total},     {"fires_out", Kind::Total},   {"deliveries", Kind::Total},
 };
 static_assert(sizeof(kStats) / sizeof(kStats[0]) == size_t(Stat::Count), "one entry per Stat");
 
@@ -67,6 +67,8 @@ inline constexpr Def kDefs[] = {
     {"arrest_25", "Supercop", "Arrest 25 suspects alive in the Police Job.", Stat::PoliceArrests, 25, 30},
     {"patient_1", "Lifesaver", "Get a patient to hospital in time in the Paramedic Job.", Stat::Patients, 1, 5},
     {"patient_15", "Angel of Leonida", "Get 15 patients to hospital in time.", Stat::Patients, 15, 30},
+    {"fire_5", "Smoke Eater", "Put out 5 fires in the Firefighter Job.", Stat::FiresOut, 5, 25},
+    {"deliver_10", "Special Delivery", "Deliver 10 packages or cars.", Stat::Deliveries, 10, 25},
     {"play_60", "Regular", "Play for 1 hour with the trainer.", Stat::PlayMinutes, 60, 10},
     {"play_600", "Resident of Leonida", "Play for 10 hours with the trainer.", Stat::PlayMinutes, 600, 40},
 };

@@ -20,7 +20,7 @@ int main() {
         CHECK(defIndex(d.id) >= 0);
     }
     for (const StatInfo& s : kStats) CHECK(keys.insert(s.key).second);
-    static_assert(kDefCount == 30, "30 achievements");
+    static_assert(kDefCount == 32, "32 achievements");
     CHECK(totalPoints() > 0);
 
     Book b;
