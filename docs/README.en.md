@@ -26,6 +26,7 @@
 | 🚗 **Flying Car** | Hold Shift while driving and the car takes off, then flies where the camera looks |
 | 🧟 **Zombies** | A new Survival Waves enemy: unarmed, three times as tough, more of them and closer |
 | 🚨 **Silent Siren** | The lights flash, the siren stays quiet |
+| 🟣 **Twitch** | Bits, subs, gifted subs, raids and chat votes — with TikTok or on their own |
 | 📡 **TikTok stream mode** (1.1) | Gifts, likes and chat votes set off effects in your game |
 
 <p align="center">
@@ -39,7 +40,7 @@
 | --- | --- |
 | **Chaos & Fun** | Hurricane, Florida Man, meteor shower, black hole, earthquake, force field, road rage, zero-G |
 | **Challenges** | Survival Waves (gangs or zombies), Treasure Hunt, Speed Bomb, bounty contracts |
-| **Stream Mode** | 26 effects from TikTok gifts, likes, follows and chat votes, Auto-Chaos, a stream panel |
+| **Stream Mode** | 26 effects from TikTok gifts and likes, Twitch bits, subs and raids, chat votes, Auto-Chaos, a stream panel |
 | **Achievements** | 24 achievements, 525 points, popups, progress kept between sessions |
 | **Weapons** | Every weapon and loadout, infinite ammo, bullet modes, silent aim, vehicle gun, gravity gun, airstrikes, kill cam |
 | **Vehicles** | 327 models without trackers, My Garage, paint and tuning, nitro, car jump, Flying Car, autopilot, ejector seat, time trials |
@@ -74,9 +75,9 @@ Settings, favorites and routes are kept; replaced files are copied to `WorkshopT
 
 </details>
 
-## TikTok stream mode
+## TikTok and Twitch stream mode
 
-Your viewers play your game. Set your username once in **Stream Mode (TikTok) → TikTok Username** and switch **Stream Mode** on: the trainer waits for you to go live and connects by itself.
+Your viewers play your game. Set your **TikTok Username** and/or **Twitch Channel** once in **Stream Mode (TikTok & Twitch)** and switch **Stream Mode** on: the trainer waits for you to go live and connects by itself. Streaming to both? Both work at once.
 
 | What comes in | What happens |
 |---|---|
@@ -87,7 +88,9 @@ Your viewers play your game. Set your username once in **Stream Mode (TikTok) �
 | every 500 likes, a follow, a share | a small effect |
 | `!hurricane`, `!meteors`... in chat | a vote: the most named wins |
 
-Without a stream, **Auto-Chaos** sets off a random effect on a timer. For OBS Game Capture add `WorkshopTrainer\live_panel.txt` as a text source. The connection only reads public stream events: no login, no keys.
+**Twitch:** bits count like TikTok coins (1–9, 10–99, 100–999, 1000+), a sub or gifted sub sets off a big effect, 10 gifted at once a huge one, a raid a big one (100+ viewers: huge).
+
+Without a stream, **Auto-Chaos** sets off a random effect on a timer. For OBS Game Capture add `WorkshopTrainer\live_panel.txt` as a text source. The connection only reads public stream events: no login, no keys, nothing is posted to chat.
 
 ## Achievements and challenges
 

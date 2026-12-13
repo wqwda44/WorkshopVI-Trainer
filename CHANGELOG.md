@@ -11,12 +11,20 @@
 - **Flying Car** (Vehicles > Driving Tricks): hold the Lift key (Left Shift by default) while driving and
   the car takes off; in the air it flies where the camera looks, W speeds up, S slows down, landing gives gravity back.
   Lift key and top speed are kept in settings.
+- **Twitch in Stream Mode** (now "Stream Mode (TikTok & Twitch)"): set your Twitch channel and its chat sets off
+  effects, alone or together with TikTok when you stream to both. Bits work like TikTok coins (1-9, 10-99, 100-999,
+  1000+); a sub, resub or gifted sub sets off a big effect, 10 gifted at once a huge one (the single notices of a
+  batch aren't counted twice); a raid a big one, 100+ viewers a huge one; `!commands` vote as on TikTok. The chat is
+  read as a guest ("justinfan", no account or token) over Twitch's WebSocket chat; a ping every 20 s, a reconnect
+  after 60 s of silence, and stopping takes a second. Its own row on the stream panel. Checked live on public
+  channels (chat, a real sub); `workshop-twitch-probe` runs it from a console.
 - **Silent Siren** (Vehicles > Doors, Windows & Lights, EXP): emergency vehicles flash their lights with the siren sound muted.
 - **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more
   of them and from closer; their own banner and their own achievement.
 - Ideas from mods on gtavimods.org (achievement overlays, flying cars, lightbar control, zombie survival); no code
   from them was used.
-- Tests: `workshop-achievements` (the list, counting, unlocking, saving and loading, junk in the file, plausible moves).
+- Tests: `workshop-achievements` (the list, counting, unlocking, saving and loading, junk in the file, plausible moves)
+  and `workshop-twitch-reading` (IRC lines with tags, escapes, bits, subs, gift batches, raids, votes, split lines).
 
 ## Workshop Trainer 1.1.0 (2026-12-13)
 

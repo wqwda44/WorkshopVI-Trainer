@@ -250,7 +250,7 @@ void buildMenus() {
         .link("Weapons", weaponsM, "Weapons, loadouts, ammo, gun modes, silent aim, vehicle gun, airstrikes.")
         .link("Vehicles", garage, "Spawn, repair, tune, drive tricks, autopilot and time trials.")
         .link("World", environment, "Weather and time, traffic, NPCs, bodyguards, chaos.")
-        .link("Stream Mode (TikTok)", liveM, "Viewers of your TikTok LIVE set off effects with gifts, likes and chat votes; Auto-Chaos without a stream.")
+        .link("Stream Mode (TikTok & Twitch)", liveM, "Viewers of your TikTok LIVE or Twitch stream set off effects with gifts, bits, subs, likes and chat votes; Auto-Chaos without a stream.")
         .link("Achievements", achievementsM, "24 achievements for driving, stunts, challenges and streams, with points and popups.")
         .link("Teleport & Map", map, "Waypoint, bookmarks and the location catalogue.")
         .link("ESP & Camera", camera, "ESP, radar, free camera, first person, hide the game HUD.")
