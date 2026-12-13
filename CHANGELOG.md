@@ -8,10 +8,10 @@
   row, Reset Progress (select twice). Distances, top speed, air time, stars, deaths and play time are measured by the
   trainer (a teleport, noclip or freecam move doesn't count as distance); progress is kept in
   `WorkshopTrainer\achievements.ini`, written atomically, and an older or newer file still loads.
-- **Flying Car** (Vehicles > Doors, Lights & Autopilot): hold the Lift key (Left Shift by default) while driving and
+- **Flying Car** (Vehicles > Driving Tricks): hold the Lift key (Left Shift by default) while driving and
   the car takes off; in the air it flies where the camera looks, W speeds up, S slows down, landing gives gravity back.
   Lift key and top speed are kept in settings.
-- **Silent Siren** (same menu, EXP): emergency vehicles flash their lights with the siren sound muted.
+- **Silent Siren** (Vehicles > Doors, Windows & Lights, EXP): emergency vehicles flash their lights with the siren sound muted.
 - **Zombies** in Survival Waves (World > Challenges > Survival Enemies): unarmed but three times as tough, many more
   of them and from closer; their own banner and their own achievement.
 - Ideas from mods on gtavimods.org (achievement overlays, flying cars, lightbar control, zombie survival); no code

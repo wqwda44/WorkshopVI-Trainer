@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="images/cover.png" alt="WorkshopVI Trainer 1.0 — hundreds of features in one clear menu, Vice Night theme" width="100%">
+  <img src="images/screens/menu.jpg" alt="The WorkshopVI Trainer menu over GTA VI" width="100%">
 </p>
 
 <h1 align="center">WorkshopVI Trainer</h1>
 
 <p align="center">
   <b>A story-mode trainer for GTA VI on Windows.</b><br>
-  Chaos and challenges, ESP and radar, vehicles and garages, wardrobe and body, money through the game's own
-  transactions — in one menu with search, favorites and full controller support.
+  Chaos and challenges, TikTok stream mode, achievements, flying cars, ESP, garage, wardrobe and money —<br>
+  in one menu with search, favorites and full controller support.
 </p>
 
 <p align="center">
@@ -16,94 +16,101 @@
   <a href="../README.md"><b>Русский</b></a>
 </p>
 
-> [!NOTE]
-> **1.1.0** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
-> checked in game. The menu is fully in Russian and English and your preferences and presets are kept between
-> sessions. Back up your save before using My Garage, the active car or the body editor: they change records in it.
-> The easiest install is `WorkshopVI-Setup.exe` in the archive.
+---
+
+## New in 1.2
+
+| | |
+| --- | --- |
+| 🏆 **Achievements** | 24 achievements with points for driving, stunts, the wanted level, challenges and streams; an Xbox-style popup and progress on every one |
+| 🚗 **Flying Car** | Hold Shift while driving and the car takes off, then flies where the camera looks |
+| 🧟 **Zombies** | A new Survival Waves enemy: unarmed, three times as tough, more of them and closer |
+| 🚨 **Silent Siren** | The lights flash, the siren stays quiet |
+| 📡 **TikTok stream mode** (1.1) | Gifts, likes and chat votes set off effects in your game |
+
+<p align="center">
+  <img src="images/screens/achievements.jpg" alt="Achievement unlocked: Fresh Wheels, after spawning a car" width="49%">
+  <img src="images/screens/wanted.jpg" alt="Achievement unlocked: Most Wanted, at three stars" width="49%">
+</p>
 
 ## What's inside
 
-<p align="center"><img src="images/features.png" alt="Features overview" width="100%"></p>
-
 | Area | Highlights |
 | --- | --- |
-| **Chaos & Fun** | Hurricane, Florida Man random events with headlines, meteor shower, black hole, earthquake, force field, road rage, zero-G zone |
-| **Challenges** | Survival Waves, Treasure Hunt, Speed Bomb, bounty contracts, records |
-| **Weapons** | Every weapon and loadout, infinite ammo, bullet modes, silent aim, vehicle gun, gravity / freeze / levitation guns, sticky bombs, airstrikes, kill cam |
-| **Vehicles** | 327 models without trackers, My Garage and active car, paint and random tuning, fuel, the game's nitrous, stunt tracker, autopilot, ejector seat, time trials |
-| **Player** | God mode, bullet / fire / explosion proof, armour vest, super jump, jetpack, time rewind, body editor, Jason & Lucia's relationship and temper, wanted level and heat, money, wardrobe |
-| **World** | 165 weather types, weather roulette, time-lapse, traffic, NPCs, enemies and bodyguards, fan club, cutscene and mission-stage skip |
-| **ESP & Camera** | People, vehicle and loot ESP, radar, crosshair, free camera, first person, hide the game HUD, no black bars |
+| **Chaos & Fun** | Hurricane, Florida Man, meteor shower, black hole, earthquake, force field, road rage, zero-G |
+| **Challenges** | Survival Waves (gangs or zombies), Treasure Hunt, Speed Bomb, bounty contracts |
+| **Stream Mode** | 26 effects from TikTok gifts, likes, follows and chat votes, Auto-Chaos, a stream panel |
+| **Achievements** | 24 achievements, 525 points, popups, progress kept between sessions |
+| **Weapons** | Every weapon and loadout, infinite ammo, bullet modes, silent aim, vehicle gun, gravity gun, airstrikes, kill cam |
+| **Vehicles** | 327 models without trackers, My Garage, paint and tuning, nitro, car jump, Flying Car, autopilot, ejector seat, time trials |
+| **Player** | God mode and protection, super jump, jetpack, noclip, time rewind, body editor, model changer, wardrobe, money |
+| **World** | 165 weather types, time, traffic, NPCs, bodyguards, fan club, cutscene and mission-stage skip |
+| **ESP & Camera** | People, vehicle and loot ESP, radar, free camera, first person, hide the game HUD |
+
+<p align="center">
+  <img src="images/screens/spawner.jpg" alt="Vehicle spawner by category with a preview" width="32%">
+  <img src="images/screens/esp.jpg" alt="ESP: people and vehicles with distance and health" width="32%">
+  <img src="images/screens/tricks.jpg" alt="Driving tricks: the ejector seat in a police chase" width="32%">
+</p>
 
 The full list is in the [CHANGELOG](../CHANGELOG.md).
 
-## A menu you don't get lost in
+## Install
 
-<p align="center"><img src="images/menu-guide.png" alt="Menu map" width="100%"></p>
+1. [Download](https://github.com/wqwda44/WorkshopVI-Trainer/releases) `WorkshopVI-Trainer-<version>-windows-x64.zip` and extract it.
+2. Close the game and run **`WorkshopVI-Setup.exe`**. It finds your runner's `mods` folder — **Vodka, CNF-Larp, Larp, LarpCity, Darner, VIctory, ReVIctory** — and installs the trainer.
+3. Start the game, load story mode and press **F3** (**RB + ←** on a controller).
 
-Every section is reached from one place. **Search Commands** finds anything by name in English or Russian; **Tab**
-(or **X** on a controller) pins a command to **Favorites**. The default **Vice Night** theme can be changed in
-**Settings → Appearance**.
+The trainer tells you when a new version is out; **Check for updates** in the installer gets it. **Uninstall** is there too.
 
-## Quick start
+<details>
+<summary><b>Install with PowerShell</b></summary>
 
-**Easiest:** close the game, extract the archive and run **`WorkshopVI-Setup.exe`**. It finds your runner's `mods` folder (CNF-Larp, Larp, Darner, VIctory, ReVIctory), backs up what it replaces and installs the trainer; pick the folder yourself if your runner lives somewhere else.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -ModsDirectory 'D:\MyRunner\mods' -InstallViceHook
+```
 
-> [!TIP]
-> **"Windows protected your PC"?** That's SmartScreen reacting to any new program without a paid code-signing
-> certificate, not a detected virus. Click **More info → Run anyway**. The installer's source is open
-> (`tools/setup/setup.cpp`), and you can check the archive against the release's SHA256SUMS:
-> `Get-FileHash WorkshopVI-Trainer-*.zip` must match.
+Settings, favorites and routes are kept; replaced files are copied to `WorkshopTrainer-backups` next to `mods`.
 
-The installer also has **Uninstall**: the plugin goes to a backup, ViceHook and your settings only if you choose so.
-
-**Updates.** Once per game start the trainer asks GitHub whether a newer version is out and tells you in game (switch it off in *Settings > Updates*; nothing about you is sent). To update, close the game, run `WorkshopVI-Setup.exe` from `mods\WorkshopTrainer` (the installer leaves a copy there) and press **Check for updates**: it downloads the archive from GitHub, checks its SHA256 against the release's SHA256SUMS and starts the new version's installer.
-
-**Your language.** Besides Russian and English, the menu reads translations from `mods\WorkshopTrainer\lang\*.json`; Ukrainian ships with it. The templates and instructions are in that folder (`README.txt`); check a file with `python tools/lang_tool.py check es.json`. Send a finished translation to [WorkshopVI](https://t.me/WorkshopVI) or as a pull request and it ships with the trainer.
-
-By hand, with PowerShell:
-
-1. **Close the game** and [download the release ZIP](https://github.com/wqwda44/WorkshopVI-Trainer/releases)
-   (`WorkshopVI-Trainer-<version>-windows-x64.zip`, not *Source code*).
-2. **Extract** it to its own folder.
-3. Find your runner's **`mods` folder**.
-4. In PowerShell, in the extracted folder:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -ModsDirectory 'D:\MyRunner\mods' -InstallViceHook
-   ```
-
-5. Start the game, load story mode and press **F3** (or **RB + ←** on a controller).
-
-The installer keeps your settings, favorites, routes and catalogues, and backs up replaced files to
-`WorkshopTrainer-backups` next to `mods`. Don't install `WorkshopTrainer.asi` and `WorkshopTrainer.dll` side by side.
+</details>
 
 ## TikTok stream mode
 
-Your TikTok LIVE viewers control the game. Set **Stream Mode (TikTok) > TikTok Username** once and switch **Stream Mode** on: the trainer waits for you to go live and connects by itself. Gifts set off an effect by their price (1-9 / 10-99 / 100-999 / 1000+ coins), every 500 likes, follows and shares a small one, and `!hurricane`, `!rain`, `!meteor`... in chat are votes. **Auto-Chaos** works without a stream. The panel on the right shows who set off what (also in `WorkshopTrainer\live_panel.txt` for an OBS text source). Read-only: no login, no keys.
+Your viewers play your game. Set your username once in **Stream Mode (TikTok) → TikTok Username** and switch **Stream Mode** on: the trainer waits for you to go live and connects by itself.
+
+| What comes in | What happens |
+|---|---|
+| a 1–9 coin gift | cars thrown and bouncing, ped rain, night / day |
+| 10–99 | meteors, car rain, Florida Man, +1 star, aggressive traffic |
+| 100–999 | hurricane, enemies, road rage, zero-G, black hole |
+| 1000+ | the chaos combo, Speed Bomb, ejector seat |
+| every 500 likes, a follow, a share | a small effect |
+| `!hurricane`, `!meteors`... in chat | a vote: the most named wins |
+
+Without a stream, **Auto-Chaos** sets off a random effect on a timer. For OBS Game Capture add `WorkshopTrainer\live_panel.txt` as a text source. The connection only reads public stream events: no login, no keys.
+
+## Achievements and challenges
+
+**Achievements** count themselves while you play: kilometres driven and on foot, top speed, air time, wanted stars, teleports, survival waves, zombies, treasures and stream effects. Progress is kept in `WorkshopTrainer\achievements.ini`.
+
+**Survival Waves** (**World → Challenges**): pick **gangs**, better armed every wave, or **zombies**, unarmed but tough and in crowds.
 
 ## Controls
 
 | Action | Keyboard | Controller |
 | --- | :---: | :---: |
 | Open menu | **F3** | **RB + ←** |
-| Move | ↑ / ↓ | D-pad or left stick |
+| Move | ↑ / ↓ | d-pad |
 | Open / run | Enter | A |
-| Change value | ← / → | D-pad ← / → |
+| Change a value | ← / → | d-pad ← / → |
 | Back | Backspace | B |
-| Pin to Favorites | **Tab** | **X** |
+| Add to favorites | **Tab** | **X** |
 
-Keys for the new features are picked in the menu: nitro (Caps Lock), car jump (X), time rewind (B). While the menu
-is open the game doesn't receive your buttons or sticks, DualSense over direct HID included.
+Feature keys are picked in the menu: nitro (Caps Lock), car jump (X), Flying Car lift (Left Shift), time rewind (B). Language: **Settings → Language**: Russian, Ukrainian, English and your own translations from `lang\*.json`.
 
-## Compatibility
+## Building from source
 
-Game: Xbox Series **1.0.2.1** (PE timestamp `1794606036`). Unknown builds are blocked before any game feature runs,
-and everything that touches the game's memory checks the code bytes first. Main environment: CNF-Larp Community on
-Windows; other ViceHook-compatible runners may work but aren't tested. See [COMPATIBILITY.md](COMPATIBILITY.md).
-
-## Build from source
+Windows x64, Visual Studio 2022 (C++), Windows SDK, CMake 3.21+:
 
 ```powershell
 cmake -S . -B build -A x64
@@ -111,13 +118,16 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-## Credits and licence
+## Community
 
-**[GPL-3.0-or-later](../LICENSE).** Based on **[Kerosene](https://github.com/ACDevkit/Kerosene)** with
-**[ViceHook](https://github.com/ACDevkit/vicehook)**. Money transactions, controller isolation, damage proofs, HUD
-hiding, cutscene skip, paint, fuel, garages, random tuning, wanted heat, relationships, body editor and more are
-ported from **worldsmith by worldsmithh** (GPL-3.0-or-later) with credit: see
-[the WorldSmith notice](../licenses/WorldSmith-NOTICE.md) and [NOTICE.md](../NOTICE.md).
+**[WorkshopVI on Telegram →](https://t.me/WorkshopVI)** — news, ideas, support. With a bug report, give the trainer version and your runner and attach `ViceHook.log` (without personal paths).
 
-README art is original, drawn by [a script](../tools/render_readme_art.py), not game screenshots. WorkshopVI is an
-independent project, not affiliated with Rockstar Games, Take-Two or AmericasLauncher.
+## Credits and license
+
+The trainer is **[GPL-3.0-or-later](../LICENSE)**.
+
+- Built on **[Kerosene](https://github.com/ACDevkit/Kerosene)** and **[ViceHook](https://github.com/ACDevkit/vicehook)**.
+- Money transactions, damage protection, HUD hiding, cutscene skip, paint and fuel come from **worldsmith by worldsmithh** (GPL-3.0-or-later): [WorldSmith notice](../licenses/WorldSmith-NOTICE.md), [NOTICE.md](../NOTICE.md).
+- Third-party components: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [licenses](../licenses).
+
+Screenshots are taken in game with the trainer. The package holds no game archives, saves or textures. WorkshopVI is an independent project, not affiliated with Rockstar Games, Take-Two or AmericasLauncher.

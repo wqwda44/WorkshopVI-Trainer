@@ -181,7 +181,7 @@ void buildMenus() {
     moveCommands(vextras, performance, {"Speed Limiter"});
     modes::vehicleRows(vextras);
     fun2::vehicleRows(vextras);
-    const int tricks = extractCommands(vextras, "Driving Tricks", {"Nitro", "Nitro Key", "Nitro Power", "Car Jump", "Car Jump Key", "Moon Car", "Stunt Tracker", "Fire Trail", "Battering Ram", "Car Magnet", "Ejector Seat", "Instant Getaway"});
+    const int tricks = extractCommands(vextras, "Driving Tricks", {"Nitro", "Nitro Key", "Nitro Power", "Car Jump", "Car Jump Key", "Flying Car", "Lift Key", "Flying Top Speed", "Moon Car", "Stunt Tracker", "Fire Trail", "Battering Ram", "Car Magnet", "Ejector Seat", "Instant Getaway"});
     const int autopilot = extractCommands(vextras, "Autopilot", {"Autopilot Speed", "Autopilot Style", "Drive to Waypoint", "Cruise Around", "Stop Autopilot"});
     ui::get(vextras).title = "Doors, Windows & Lights";
     const int looks2 = wsport::buildLooks();
