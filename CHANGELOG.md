@@ -1,5 +1,27 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.1.0 (2026-12-13)
+
+- **Stream Mode (TikTok)**, a new top-level section: viewers of your TikTok LIVE set off effects in your game. Set
+  your username once and switch it on; from then on the trainer waits for you to go live and connects by itself.
+  - **Gifts** pick an effect by what they cost (a combo counts as a whole, when it ends): 1-9 coins a small one, 10-99
+    a medium one, 100-999 a big one, 1000+ a huge one (the chaos combo, Speed Bomb, ejector seat). 26 effects, all
+    the menu's own rows, so they behave as from the menu: toggles go off again when their time is up, unless you had
+    them on yourself. Nothing touches saves, money or garages.
+  - **Likes**: every N likes a small effect; **follows and shares** a small one (or only shown); **chat votes**:
+    `!ураган`, `!дождь`, `!метеор`... (Russian, Ukrainian, English), the most named wins every window, one vote per viewer.
+  - A line keeps effects spaced (3 s, at most 3 at once, the cheapest dropped first when 30 wait); Pause; Stop Stream
+    Effects; test buttons for every tier; **Auto-Chaos**: a random effect on a timer, with or without a stream.
+  - **The stream panel** on the right (connection, effects with time left, the vote, who set off what), also written
+    to `WorkshopTrainer\live_panel.txt` for an OBS text source when the stream captures only the game.
+  - The connection is read-only and needs no login or key: TikTok's public room lookup, a signed first fetch from
+    Euler Stream (free by room id), then TikTok's push server over WebSocket, with heartbeats, acks and reconnects
+    (protocol from TikTok-Live-Connector; no code copied). It runs on a thread of its own; checked for 10 minutes on
+    a public live stream (chat, likes, follows, shares). `workshop-tiktok-probe` runs it from a console.
+- Tests: `workshop-live-rules` (tiers, chat commands in three languages, the line, votes, picking) and
+  `workshop-tiktok-reading` (protobuf, gzip with dynamic / fixed / stored blocks, gift combos, likes, chat, follows,
+  shares, the room lookup, the frames sent).
+
 ## Workshop Trainer 1.0.3 (2026-12-12)
 
 - **Fix: the Setup copy in `mods\WorkshopTrainer` compared GitHub with its own version, not the installed plugin's**, so

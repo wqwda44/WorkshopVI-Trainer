@@ -92,6 +92,7 @@ void buildMenus() {
     modes::worldRows(timeM);
     fun2::timeRows(timeM);
     fun2::worldRows(chaosM);
+    const int liveM = live::buildMenu();
     const int funGuns = extras::buildFunWeapons();
     fun2::weaponRows(funGuns);
     ui::get(weaponsM).link("Fun Weapons & Airstrikes", funGuns, "Silent aim, vehicle gun, gravity, freeze and levitation guns, sticky bombs, airstrikes.");
@@ -248,6 +249,7 @@ void buildMenus() {
         .link("Weapons", weaponsM, "Weapons, loadouts, ammo, gun modes, silent aim, vehicle gun, airstrikes.")
         .link("Vehicles", garage, "Spawn, repair, tune, drive tricks, autopilot and time trials.")
         .link("World", environment, "Weather and time, traffic, NPCs, bodyguards, chaos.")
+        .link("Stream Mode (TikTok)", liveM, "Viewers of your TikTok LIVE set off effects with gifts, likes and chat votes; Auto-Chaos without a stream.")
         .link("Teleport & Map", map, "Waypoint, bookmarks and the location catalogue.")
         .link("ESP & Camera", camera, "ESP, radar, free camera, first person, hide the game HUD.")
         .link("Settings", settingsM, "Controls, appearance, hotkeys and diagnostics.");
@@ -348,10 +350,12 @@ void uiMain() {
             speedometer::draw();
             extras::draw();
             modes::draw();
+            live::draw();
             drive::draw();
             performance::stamp(2);
             settingsm::tick(now);
             updates::tick(now);
+            live::tick(now);
         }
         if(g_unloaded)inputgate::tick(false);
         WAIT(0);

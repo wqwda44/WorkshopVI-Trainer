@@ -252,6 +252,7 @@ void resetEffects() {
     world::reset();
     visuals::reset();
     loot::reset();
+    live::reset();
     npc::reset();
     wardrobe::reset();
     speedometer::off();
@@ -336,6 +337,7 @@ int buildMenu() {
         .action("Unload Workshop Trainer", "Disables the trainer until the game restarts or Insert reloads the plugin.", [] {
             flush();
             resetEffects();
+            live::shutdown();
             ui::close();
             g_unloaded = true;
             util::notify("Workshop Trainer unloaded");

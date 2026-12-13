@@ -12,4 +12,6 @@ Controller isolation in `src/workshop_input_gate.*` is adapted from `core/src/pa
 
 WorkshopVI 0.11.0 additionally adapts WorldSmith gameplay methods in `src/workshop_worldsmith_port.cpp` and `src/workshop_worldsmith_port2.cpp` from **worldsmith by worldsmithh**, at the same pinned commit. The source headers describe the adapted features; the full WorldSmith notice and GPL terms remain applicable.
 
+WorkshopVI 1.1.0's TikTok LIVE reader (`src/workshop_tiktok_client.hpp`, `src/workshop_tiktok_proto.hpp`) follows the protocol as implemented by **TikTok-Live-Connector** 2.6 by zerodytrash and contributors (AGPL-3.0, https://github.com/zerodytrash/TikTok-Live-Connector) and the message schema of **tiktok-live-proto** 0.2.4: endpoints, parameters and field numbers only; no code was copied. The first fetch is signed by the **Euler Stream** service (https://www.eulerstream.com), used without an API key under its free terms.
+
 WorkshopVI 1.0.0 adds adaptations in `workshop_garage.cpp`, `workshop_tuning.cpp`, `workshop_body.cpp` and `workshop_worldsmith_port3.cpp` from **worldsmith by worldsmithh**, at the same pinned commit. Source headers document the adapted methods. The full WorldSmith attribution notice and GPL terms remain applicable.

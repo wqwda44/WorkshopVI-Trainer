@@ -17,7 +17,7 @@
 </p>
 
 > [!NOTE]
-> **1.0.3** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
+> **1.1.0** — game **1.0.2.1**, Windows x64. Release build and every automated test pass; every section was
 > checked in game. The menu is fully in Russian and English and your preferences and presets are kept between
 > sessions. Back up your save before using My Garage, the active car or the body editor: they change records in it.
 > The easiest install is `WorkshopVI-Setup.exe` in the archive.
@@ -78,6 +78,10 @@ By hand, with PowerShell:
 
 The installer keeps your settings, favorites, routes and catalogues, and backs up replaced files to
 `WorkshopTrainer-backups` next to `mods`. Don't install `WorkshopTrainer.asi` and `WorkshopTrainer.dll` side by side.
+
+## TikTok stream mode
+
+Your TikTok LIVE viewers control the game. Set **Stream Mode (TikTok) > TikTok Username** once and switch **Stream Mode** on: the trainer waits for you to go live and connects by itself. Gifts set off an effect by their price (1-9 / 10-99 / 100-999 / 1000+ coins), every 500 likes, follows and shares a small one, and `!hurricane`, `!rain`, `!meteor`... in chat are votes. **Auto-Chaos** works without a stream. The panel on the right shows who set off what (also in `WorkshopTrainer\live_panel.txt` for an OBS text source). Read-only: no login, no keys.
 
 ## Controls
 
