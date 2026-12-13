@@ -1545,7 +1545,6 @@
     "Also stops the game's weather updates, and puts the weather back at once if a mission or script changes it.": "Також зупиняє зміну погоди й одразу повертає її, якщо місія чи скрипт її змінять.",
     "Ammo refilled": "Набої поповнено",
     "Any ped fighting you, whatever its type.": "Будь-хто, хто б'ється з тобою, хоч би якого типу був.",
-    "Back to automatic: F7 / F8 / F9 / F11 / F5 under VIctory, F6 / F10 / F9 / F11 / F5 under darner (it uses F7 and F8), F3 / F8 / F4 / F11 / F12 under larp (it uses F6, F7, F9 and F10).": "Повернути автоматичні: F7 / F8 / F9 / F11 / F5 у VIctory, F6 / F10 / F9 / F11 / F5 у darner (він займає F7 і F8), F3 / F8 / F4 / F11 / F12 у larp (він займає F6, F7, F9 і F10).",
     "Back where you were": "Ти повернувся",
     "Back where you were (%zu more to undo)": "Ти повернувся (ще можна скасувати: %zu)",
     "Become any ped the game accepts: story characters, police, gangs, animals and more.": "Стань будь-яким персонажем, якого приймає гра: сюжетні, поліція, банди, тварини та інші.",
@@ -2091,6 +2090,7 @@
     "the live connection went quiet": "ефір замовк",
     "the live connection dropped": "з'єднання з ефіром обірвалося",
     "TikTok closed the live connection (the stream may have ended)": "TikTok закрив з'єднання (можливо, ефір закінчився)",
-    "a message was too large": "завелике повідомлення"
+    "a message was too large": "завелике повідомлення",
+    "Back to automatic: F7 / F8 / F9 / F11 / F5 under VIctory, F6 / F10 / F9 / F11 / F5 under darner (it uses F7 and F8), F3 / F8 / F4 / F11 / F12 under larp (it uses F6, F7, F9 and F10), F3 / F9 / F4 / F11 / F12 under vodka (it uses F5, F6, F8 and F10).": "Повернути автоматичні: F7 / F8 / F9 / F11 / F5 у VIctory, F6 / F10 / F9 / F11 / F5 у darner (він займає F7 і F8), F3 / F8 / F4 / F11 / F12 у larp (він займає F6, F7, F9 і F10), F3 / F9 / F4 / F11 / F12 у vodka (вона займає F5, F6, F8 і F10)."
   }
 }

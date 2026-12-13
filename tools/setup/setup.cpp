@@ -87,7 +87,7 @@ std::wstring installedEntry(const std::wstring& mods) {
 
 // The game (or a runner holding it) is running: copying over a loaded plugin would fail or half-apply.
 std::wstring runningGame() {
-    const wchar_t* names[] = {L"larp.exe", L"game_scarlett_master.exe", L"darner.exe", L"victory.exe", L"revictory.exe"};
+    const wchar_t* names[] = {L"larp.exe", L"game_scarlett_master.exe", L"darner.exe", L"victory.exe", L"revictory.exe", L"vodka.exe"};
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE) return L"";
     PROCESSENTRY32W pe{sizeof pe};
@@ -105,7 +105,8 @@ std::vector<Target> detect() {
     const std::wstring local = env(L"LOCALAPPDATA");
     struct Runner { const wchar_t* folder; const wchar_t* name; };
     const Runner runners[] = {{L"CNF-Larp-Community", L"CNF-Larp Community"}, {L"larp", L"Larp"}, {L"darner", L"Darner"},
-                              {L"victory", L"VIctory"}, {L"revictory", L"ReVIctory"}};
+                              {L"victory", L"VIctory"}, {L"revictory", L"ReVIctory"},
+                              {L"AmericasLauncher\\sources\\vodka\\target\\release", L"Vodka (AmericasLauncher)"}};
     std::vector<Target> out;
     for (const Runner& r : runners) {
         const std::wstring root = local + L"\\" + r.folder;

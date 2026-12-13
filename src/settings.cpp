@@ -395,7 +395,7 @@ int buildMenu() {
                 });
         }
         m.action("Reset Hotkeys", "Back to automatic: F7 / F8 / F9 / F11 / F5 under VIctory, F6 / F10 / F9 / F11 / F5 under darner (it uses F7 and F8), "
-                 "F3 / F8 / F4 / F11 / F12 under larp (it uses F6, F7, F9 and F10).", [] {
+                 "F3 / F8 / F4 / F11 / F12 under larp (it uses F6, F7, F9 and F10), F3 / F9 / F4 / F11 / F12 under vodka (it uses F5, F6, F8 and F10).", [] {
                 for (int& k : ui::settings.keys) k = 0;
                 save();
                 util::notify("Hotkeys reset: %s / %s / %s / %s / %s", ui::keyName(ui::hotkey(ui::Hotkey::Menu)).c_str(),

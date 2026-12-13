@@ -18,6 +18,8 @@
     Euler Stream (free by room id), then TikTok's push server over WebSocket, with heartbeats, acks and reconnects
     (protocol from TikTok-Live-Connector; no code copied). It runs on a thread of its own; checked for 10 minutes on
     a public live stream (chat, likes, follows, shares). `workshop-tiktok-probe` runs it from a console.
+- **Vodka** (AmericasLauncher) is a known runner: the trainer keeps clear of its F5, F6, F8 and F10 (menu F3, clean
+  mode F9, ghost F4, noclip F11, first person F12), and Setup finds its `mods` folder next to `vodka.exe`.
 - Tests: `workshop-live-rules` (tiers, chat commands in three languages, the line, votes, picking) and
   `workshop-tiktok-reading` (protobuf, gzip with dynamic / fixed / stored blocks, gift combos, likes, chat, follows,
   shares, the room lookup, the frames sent).

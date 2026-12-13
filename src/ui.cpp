@@ -489,6 +489,9 @@ const int kAutoDarner[] = {VK_F6, VK_F10, VK_F9, VK_F11, VK_F5};
 // 2026-12-06 (crates/larp-hle/src/modules/gameinput.rs, gameinput/mnk.rs; issue #5). F8 is only taken by larp's
 // diagnostics builds.
 const int kAutoLarp[] = {VK_F3, VK_F8, VK_F4, VK_F11, VK_F12};
+// vodka (a larp fork, AmericasLauncher) uses F5 (on-foot mode), F6 (cursor lock), F8 (auto-center) and F10 (its
+// settings menu). Read in its source, 2026-12-13 (crates/larp-hle/src/modules/gameinput/mnk.rs, settings/menu.rs).
+const int kAutoVodka[] = {VK_F3, VK_F9, VK_F4, VK_F11, VK_F12};
 // Where an automatic hotkey goes when its key is taken (by a key you picked for another hotkey): the first free one.
 const int kSpare[] = {VK_F5, VK_F4, VK_F12, VK_F11, VK_F8, VK_F3, VK_F6, VK_F9, VK_F7, VK_F10, VK_F1, VK_F2,
                       VK_HOME, VK_END, VK_PRIOR, VK_NEXT, VK_DELETE, VK_PAUSE, VK_SCROLL};
@@ -500,7 +503,7 @@ double g_captureSince = 0;
 int g_swallowUp = 0;        // the captured key: its release is not a press for the menu
 }  // namespace
 
-// The layer, by the name of the program the game runs in: darner*.exe, larp.exe (listed as CNF), else VIctory.
+// The layer, by the name of the program the game runs in: darner*.exe, larp.exe (listed as CNF), vodka.exe, else VIctory.
 Layer layer() {
     static int cached = -1;
     if (cached < 0) {
@@ -509,7 +512,8 @@ Layer layer() {
         const wchar_t* name = wcsrchr(path, L'\\');
         name = name ? name + 1 : path;
         cached = int(_wcsnicmp(name, L"darner", 6) == 0 ? Layer::Darner
-                     : _wcsnicmp(name, L"larp", 4) == 0 ? Layer::Larp : Layer::Victory);
+                     : _wcsnicmp(name, L"larp", 4) == 0 ? Layer::Larp
+                     : _wcsnicmp(name, L"vodka", 5) == 0 ? Layer::Vodka : Layer::Victory);
     }
     return Layer(cached);
 }
@@ -518,6 +522,7 @@ const char* layerName() {
     switch (layer()) {
         case Layer::Darner: return "darner";
         case Layer::Larp: return "larp (CNF)";
+        case Layer::Vodka: return "vodka";
         default: return "VIctory";
     }
 }
@@ -545,13 +550,18 @@ bool reservedKey(int vk, std::string* who) {
                       : vk == VK_F7 ? "larp's first-person view" : vk == VK_F9 ? "larp's performance panel" : "larp's settings menu";
         return true;
     }
+    if (layer() == Layer::Vodka && (vk == VK_F5 || vk == VK_F6 || vk == VK_F8 || vk == VK_F10)) {
+        if (who) *who = vk == VK_F5 ? "vodka's on-foot mode" : vk == VK_F6 ? "vodka's cursor lock"
+                      : vk == VK_F8 ? "vodka's auto-center" : "vodka's settings menu";
+        return true;
+    }
     return false;
 }
 // A key you picked that Kerosene keeps: one it can use, and not one the emulator has (it would do both).
 static bool pickedKey(int vk) { return vk && !keyName(vk).empty() && !reservedKey(vk, nullptr); }
 int autoHotkey(Hotkey h) {
     const Layer l = layer();
-    return (l == Layer::Darner ? kAutoDarner : l == Layer::Larp ? kAutoLarp : kAutoVictory)[int(h)];
+    return (l == Layer::Darner ? kAutoDarner : l == Layer::Larp ? kAutoLarp : l == Layer::Vodka ? kAutoVodka : kAutoVictory)[int(h)];
 }
 // The key in effect: the one you picked, else this emulator's automatic one, else (when a key you picked for
 // another hotkey, or an automatic one before it, has that) the first spare nobody has. Two hotkeys never share a key.
