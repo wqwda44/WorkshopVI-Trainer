@@ -246,6 +246,7 @@ void resetEffects() {
     wsport3::reset();
     modes::reset();
     taxi::reset();
+    police::reset();
     fun2::reset();
     weapons::reset();
     vehicles::reset();

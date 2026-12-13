@@ -389,4 +389,22 @@ bool randomPlace(Vector3 from, float minD, float maxD, std::string* name, Vector
     return true;
 }
 
+bool nearestHospital(Vector3 from, float minD, std::string* name, Vector3* at) {
+    const Loc* best = nullptr;
+    float bestD = 1e30f;
+    for (const Loc& l : g_locs) {
+        if (hasFlag(l, "unconfirmed")) continue;
+        const std::string n = util::lower(l.name);
+        if (n.find("hospital") == std::string::npos && n.find("medical center") == std::string::npos &&
+            n.find("medical centre") == std::string::npos && n.find("clinic") == std::string::npos) continue;
+        const Vector3 t = target(l);
+        const float dx = t.x - from.x, dy = t.y - from.y, d = std::sqrt(dx * dx + dy * dy);
+        if (d >= minD && d < bestD) { bestD = d; best = &l; }
+    }
+    if (!best) return false;
+    *name = best->name;
+    *at = target(*best);
+    return true;
+}
+
 }  // namespace locations

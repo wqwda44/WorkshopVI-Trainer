@@ -1,4 +1,6 @@
-// Workshop Trainer - Taxi Job (1.2.0, World > Challenges): fares wave you down, you drive them to a named place from
+// Workshop Trainer - Taxi Job and Paramedic Job (1.2.0, World > Jobs). Paramedic: the same pick-up, but the fare is
+// a patient, the drop-off is the nearest hospital of the location catalogue and the clock is strict (paid more the
+// faster you are; too slow and they don't make it). Taxi Job: fares wave you down, you drive them to a named place from
 // the location catalogue and get paid by distance, with a tip for a quick ride. Built on the engine's tested ped and
 // vehicle helpers (the bodyguards use them: seating, leaving, standing still) and blips; the walk to your car is the
 // game's own enter-vehicle task, with the seat helper as a fallback. The fare is paid like a bounty reward: the
@@ -17,7 +19,8 @@ namespace pd = engine::ped;
 
 enum class Stage { Off, Hailing, Boarding, Riding, Leaving };
 
-bool g_on = false, g_pay = true;
+bool g_on = false, g_pay = true, g_medic = false;
+bool active() { return g_on || g_medic; }
 Stage g_stage = Stage::Off;
 Ped g_fare{};
 Vehicle g_cab{};
@@ -55,7 +58,7 @@ void releaseFare(bool walkAway) {
 void endRide(const char* why) {
     clearBlips();
     releaseFare(true);
-    g_stage = g_on ? Stage::Hailing : Stage::Off;
+    g_stage = active() ? Stage::Hailing : Stage::Off;
     g_nextFare = util::now() + 6.0;
     if (why) util::notify(why);
 }
@@ -90,7 +93,7 @@ void hail(double now) {
     }
     g_stage = Stage::Hailing;
     g_stageSince = now;
-    util::notify("Fare waiting: pick them up (blip on the map)");
+    util::notify(g_medic ? "Patient waiting: pick them up (blip on the map)" : "Fare waiting: pick them up (blip on the map)");
 }
 
 int freeSeat(const Vehicle& v) {
@@ -114,7 +117,8 @@ void depart(double now) {
     const Vector3 at = game::coords(game::me());
     std::string name;
     Vector3 dest{};
-    if (!locations::randomPlace(at, 400.f, 2200.f, &name, &dest)) {
+    if (g_medic ? !locations::nearestHospital(at, 250.f, &name, &dest) && !locations::randomPlace(at, 400.f, 2200.f, &name, &dest)
+                : !locations::randomPlace(at, 400.f, 2200.f, &name, &dest)) {
         const float a = std::uniform_real_distribution<float>(0.f, 6.2831853f)(g_rng), r = 800.f;
         dest = game::vec(at.x + r * std::cos(a), at.y + r * std::sin(a), at.z);
         name = ru("a quiet corner");
@@ -124,23 +128,25 @@ void depart(double now) {
     g_start = at;
     g_rideMeters = dist2d(at, dest);
     g_rideStart = now;
-    g_par = 25.0 + g_rideMeters / 14.0;  // about 50 km/h door to door
+    g_par = g_medic ? 30.0 + g_rideMeters / 15.0 : 25.0 + g_rideMeters / 14.0;  // about 50 km/h door to door
     if (g_fareBlip) engine::blips::remove(g_fareBlip);
     if (engine::blips::available()) g_destBlip = engine::blips::addAt(toVec3(dest), util::joaat("blip_style_objective"));
     g_stage = Stage::Riding;
     g_stageSince = now;
-    util::notify("Fare: \"Take me to %s\" (%.1f km)", name.c_str(), g_rideMeters / 1000.f);
+    if (g_medic) util::notify("Patient on board: get them to %s (%.1f km) in %.0f s", name.c_str(), g_rideMeters / 1000.f, g_par);
+    else util::notify("Fare: \"Take me to %s\" (%.1f km)", name.c_str(), g_rideMeters / 1000.f);
 }
 
 void arrive(double now) {
     const double took = now - g_rideStart;
-    const int fare = int(25.f + g_rideMeters * 0.045f);
-    const int tip = took <= g_par ? int(fare * (took <= g_par * 0.75 ? 0.4 : 0.2)) : 0;
+    const int fare = g_medic ? int(150.f + g_rideMeters * 0.05f) : int(25.f + g_rideMeters * 0.045f);
+    const int tip = g_medic ? int(3.0 * std::max(0.0, g_par - took)) : took <= g_par ? int(fare * (took <= g_par * 0.75 ? 0.4 : 0.2)) : 0;
     const long long total = fare + tip;
     g_earned += total;
     ++g_rides;
-    achievements::add(workshop::ach::Stat::TaxiFares);
-    g_lastPay = tip ? util::fmt(ru("Fare $%d + tip $%d").c_str(), fare, tip) : util::fmt(ru("Fare $%d").c_str(), fare);
+    achievements::add(g_medic ? workshop::ach::Stat::Patients : workshop::ach::Stat::TaxiFares);
+    if (g_medic) g_lastPay = util::fmt(ru("Patient saved: $%d + $%d for speed").c_str(), fare, tip);
+    else g_lastPay = tip ? util::fmt(ru("Fare $%d + tip $%d").c_str(), fare, tip) : util::fmt(ru("Fare $%d").c_str(), fare);
     g_lastPayUntil = now + 6.0;
     util::notify("%s (%.0f s)", g_lastPay.c_str(), took);
     if (g_pay && moneytx::supported()) {
@@ -159,10 +165,10 @@ void arrive(double now) {
 
 void tick(double now) {
     if (g_stage == Stage::Off) {
-        if (g_on) { g_stage = Stage::Hailing; g_nextFare = now; }
+        if (active()) { g_stage = Stage::Hailing; g_nextFare = now; }
         return;
     }
-    if (!g_on) { endRide(nullptr); g_stage = Stage::Off; return; }
+    if (!active()) { endRide(nullptr); g_stage = Stage::Off; return; }
     const Ped me = game::me();
     if (!game::exists(me) || pd::isDown(H(me))) return endRide("Taxi ride over: you're down");
     if (g_stage == Stage::Hailing && !g_fare.valid()) return hail(now);
@@ -191,6 +197,7 @@ void tick(double now) {
             return;
         }
         g_outSince = 0;
+        if (g_medic && now - g_rideStart > g_par) return endRide("Too slow: the patient didn't make it");
         if (dist2d(game::coords(v), g_dest) < 35.f && ENTITY::GET_ENTITY_SPEED(v) < 3.f) arrive(now);
         return;
     }
@@ -209,7 +216,15 @@ void draw() {
     if (ui::hidden() || g_stage == Stage::Off) return;
     const double now = util::now();
     std::string line;
-    if (g_stage == Stage::Hailing && !g_fare.valid()) line = ru(game::vehicle().valid() ? "TAXI: looking for a fare..." : "TAXI: get in a vehicle");
+    if (g_medic) {
+        if (g_stage == Stage::Hailing && !g_fare.valid()) line = ru(game::vehicle().valid() ? "AMBULANCE: waiting for a call..." : "AMBULANCE: get in a vehicle");
+        else if (g_stage == Stage::Hailing && g_fare.valid())
+            line = util::fmt(ru("AMBULANCE: pick up the patient  |  %.0f m").c_str(), game::dist(game::coords(game::me()), game::coords(g_fare)));
+        else if (g_stage == Stage::Boarding) line = ru("AMBULANCE: the patient is getting in");
+        else if (g_stage == Stage::Riding)
+            line = util::fmt(ru("AMBULANCE: %s  |  %.0f m  |  %.0f s left").c_str(), g_destName.c_str(), dist2d(game::coords(game::me()), g_dest),
+                             std::max(0.0, g_par - (now - g_rideStart)));
+    } else if (g_stage == Stage::Hailing && !g_fare.valid()) line = ru(game::vehicle().valid() ? "TAXI: looking for a fare..." : "TAXI: get in a vehicle");
     else if (g_stage == Stage::Hailing && g_fare.valid())
         line = util::fmt(ru("TAXI: pick up the fare  |  %.0f m").c_str(), game::dist(game::coords(game::me()), game::coords(g_fare)));
     else if (g_stage == Stage::Boarding) line = ru("TAXI: the fare is getting in");
@@ -226,7 +241,7 @@ void draw() {
 
 void reset() {
     if (g_stage != Stage::Off) endRide(nullptr);
-    g_on = false;
+    g_on = g_medic = false;
     g_stage = Stage::Off;
 }
 
@@ -234,12 +249,19 @@ void rows(int menu) {
     ui::get(menu)
         .toggle("Taxi Job", &g_on, "Work as a cab driver: a fare waits nearby (blip on the map); stop next to them, they get in and "
                 "name a place. Drive there and stop: you're paid by distance, with a tip for a quick ride.", [] {
-                    if (!g_on) { endRide(nullptr); g_stage = Stage::Off; }
+                    if (g_on && g_medic) { g_medic = false; endRide(nullptr); }
+                    if (!active()) { endRide(nullptr); g_stage = Stage::Off; }
+                })
+        .toggle("Paramedic Job", &g_medic, "Answer emergency calls: a patient waits nearby (blip); stop beside them, they get in, "
+                "and you race to the nearest hospital against the clock. Paid by distance plus $3 for every second to spare; "
+                "too slow and they don't make it.", [] {
+                    if (g_medic && g_on) { g_on = false; endRide(nullptr); }
+                    if (!active()) { endRide(nullptr); g_stage = Stage::Off; }
                 })
         .toggle("Get Paid in Cash", &g_pay, "Fares go into your wallet through the game's own money transaction. Off: only "
                 "counted here.")
-        .info("Taxi Earnings", "Fares and tips this session.", [] { return util::fmt("$%lld  (%d)", g_earned, g_rides); })
-        .action("Skip This Fare", "Lets the current fare go and finds another.", [] { endRide("Fare skipped"); });
+        .info("Taxi & Paramedic Earnings", "Fares, tips and patients this session.", [] { return util::fmt("$%lld  (%d)", g_earned, g_rides); })
+        .action("Skip This Fare", "Lets the current fare or patient go and finds another.", [] { endRide("Fare skipped"); });
 }
 
 }  // namespace taxi

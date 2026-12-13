@@ -2,8 +2,8 @@
 
 ## Workshop Trainer 1.2.0 (2026-12-13)
 
-- **Achievements**, a new top-level section: 26 achievements with points (560 G in all) for driving, stunts, the
-  wanted level, teleports, Survival Waves, zombies, Treasure Hunt, taxi fares, stream effects and play time. An Xbox-style popup
+- **Achievements**, a new top-level section: 30 achievements with points (630 G in all) for driving, stunts, the
+  wanted level, teleports, Survival Waves, zombies, Treasure Hunt, taxi fares, arrests, patients, stream effects and play time. An Xbox-style popup
   at the bottom of the screen when one unlocks (hidden in Clean Recording Mode, can be switched off), progress on every
   row, Reset Progress (select twice). Distances, top speed, air time, stars, deaths and play time are measured by the
   trainer (a teleport, noclip or freecam move doesn't count as distance); progress is kept in
@@ -22,7 +22,17 @@
   (the next free port up to 7790), for an OBS Browser source: works with Game Capture, transparent background,
   updates twice a second, rows slide in. Copy Overlay Address puts it on the clipboard. The server listens on
   127.0.0.1 only and answers GET / and GET /panel.json, nothing else. `workshop-overlay-probe` serves a sample panel.
-- **Taxi Job** (World > Challenges): a fare waits nearby with a blip; stop beside them, they walk to your car and get
+- **Jobs** (World > Jobs), a new section with three jobs:
+  - **Police Job**: dispatch sends you after suspects, blip on the map: a robber running on foot, a stolen car whose
+    driver floors it through red lights (and bails out on foot once it's stopped near you), or an armed suspect who
+    fights back (tougher and better armed with rank). Arrest alive (close, on foot, keep aiming: hands up, cuffed after
+    2.5 s; an armed one only gives up when hurt) for full pay, or take them down for half; looking away lets them run
+    again. Three closed calls raise your rank (1-10): more armed calls, better pay. Police Leave You Alone clears your
+    wanted level while on duty; pay in cash through the game's money transaction; a record of arrests, take-downs and
+    escapes; two achievements (Badge and Cuffs, Supercop).
+  - **Paramedic Job**: the taxi pick-up, but a patient, the nearest hospital of the location catalogue and a strict
+    clock: paid by distance plus $3 for every second to spare; two achievements (Lifesaver, Angel of Leonida).
+  - **Taxi Job** (moved here from Challenges): a fare waits nearby with a blip; stop beside them, they walk to your car and get
   in (seated for you if they get stuck), then name a place from the location catalogue 0.4-2.2 km away. Stop there:
   paid by distance ($25 + $45 a km) with a 20-40% tip for a quick ride, into your wallet through the game's own money
   transaction (Get Paid in Cash), or only counted. Skip This Fare; earnings; two achievements (First Fare, Cabbie).

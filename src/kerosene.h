@@ -205,7 +205,8 @@ std::string nameOf(uint64_t key);  // model name if it's in the lists, else "0x.
 }  // namespace peds
 // Extra abilities, vehicle extras / autopilot and Chaos & Fun (workshop_extras.cpp, 0.11.0).
 // Stream Mode (TikTok) (workshop_live.cpp): viewers' gifts, likes and chat votes set off effects.
-namespace taxi { void rows(int menu); void tick(double now); void draw(); void reset(); }  // Taxi Job (1.2.0)
+namespace taxi { void rows(int menu); void tick(double now); void draw(); void reset(); }  // Taxi and Paramedic Jobs (1.2.0)
+namespace police { void rows(int menu); void tick(double now); void draw(); void reset(); bool onDuty(); }  // Police Job (1.2.0)
 namespace live { int buildMenu(); void tick(double now); void draw(); void reset(); void shutdown(); }
 // Achievements (workshop_achievements.cpp, 1.2.0): modules report progress with add (include workshop_achievements.hpp).
 namespace workshop::ach { enum class Stat : uint8_t; }
@@ -318,7 +319,8 @@ int buildMenu();
 int menuId();
 bool teleportTo(const std::string& idOrName);
 // A random named place (not a landmark or an unconfirmed one) minD-maxD metres from `from` (Taxi Job, 1.2.0).
-bool randomPlace(Vector3 from, float minD, float maxD, std::string* name, Vector3* at);  // the menu's teleport, by id (L1234) or exact name (lab, simulator)
+bool randomPlace(Vector3 from, float minD, float maxD, std::string* name, Vector3* at);
+bool nearestHospital(Vector3 from, float minD, std::string* name, Vector3* at);  // Paramedic Job (1.2.0)  // the menu's teleport, by id (L1234) or exact name (lab, simulator)
 std::vector<std::string> ids(const std::string& category);  // every id, or those of one category (lab tpcheck)
 // lab tpcheck: teleport to each place of a category (part of its name, "" for all; or one id), stand 1.5 s, and log
 // whether you landed and stayed on top. Worker fiber only. Returns the summary line.

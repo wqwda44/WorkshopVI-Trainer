@@ -22,9 +22,11 @@
 
 | | |
 | --- | --- |
-| 🏆 **Achievements** | 26 achievements with points for driving, stunts, the wanted level, challenges and streams; an Xbox-style popup and progress on every one |
+| 🏆 **Achievements** | 30 achievements with points for driving, stunts, the wanted level, challenges and streams; an Xbox-style popup and progress on every one |
 | 🚗 **Flying Car** | Hold Shift while driving and the car takes off, then flies where the camera looks |
 | 🧟 **Zombies** | A new Survival Waves enemy: unarmed, three times as tough, more of them and closer |
+| 🚓 **Police Job** | Dispatch calls: robbers, car thieves, armed suspects. Arrest them at gunpoint or take them down; rise in rank |
+| 🚑 **Paramedic Job** | Pick up a patient and race to the nearest hospital before it's too late |
 | 🚕 **Taxi Job** | Fares wave you down and name a place: drive them there for the fare and a tip |
 | 🎥 **OBS overlay** | The stream panel as a page for a Browser source: works with Game Capture |
 | 🛡 **Bodyguards come back** | Your squad is back with you after a game restart |
@@ -44,7 +46,7 @@
 | **Chaos & Fun** | Hurricane, Florida Man, meteor shower, black hole, earthquake, force field, road rage, zero-G |
 | **Challenges** | Survival Waves (gangs or zombies), Treasure Hunt, Speed Bomb, bounty contracts |
 | **Stream Mode** | 26 effects from TikTok gifts and likes, Twitch bits, subs and raids, chat votes, Auto-Chaos, a stream panel |
-| **Achievements** | 26 achievements, 560 points, popups, progress kept between sessions |
+| **Achievements** | 30 achievements, 630 points, popups, progress kept between sessions |
 | **Weapons** | Every weapon and loadout, infinite ammo, bullet modes, silent aim, vehicle gun, gravity gun, airstrikes, kill cam |
 | **Vehicles** | 327 models without trackers, My Garage, paint and tuning, nitro, car jump, Flying Car, autopilot, ejector seat, time trials |
 | **Player** | God mode and protection, super jump, jetpack, noclip, time rewind, body editor, model changer, wardrobe, money |
