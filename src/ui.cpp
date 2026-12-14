@@ -624,7 +624,8 @@ void onKeyboard(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) {
         return;
     }
     g_down[key] = !isUp;
-    if (!isUp) { ++g_presses[key]; g_usingPad = false; }
+    // Navigation has its own repeat timer. Only text entry needs OS key repeats.
+    if (!isUp && (!wasDown || textInputActive())) { ++g_presses[key]; g_usingPad = false; }
 
 }
 
@@ -675,10 +676,11 @@ bool inputFocused() { return gameInFront(); }
 static void pollPad() {
     util::Pad pad{};
     const bool available = util::padState(&pad);
-    g_padHeld = gameInFront() && available && (pad.buttons || pad.leftTrigger>30 || pad.rightTrigger>30 ||
+    const bool focused = gameInFront();
+    g_padHeld = focused && available && (pad.buttons || pad.leftTrigger>30 || pad.rightTrigger>30 ||
         std::abs(int(pad.lx))>8000 || std::abs(int(pad.ly))>8000 ||
         std::abs(int(pad.rx))>8000 || std::abs(int(pad.ry))>8000);
-    const auto frame = g_controller.update(gameInFront(), available, pad.buttons, pad.lx, pad.ly,
+    const auto frame = g_controller.update(focused, available, pad.buttons, pad.lx, pad.ly,
                                            isOpen() && !g_capturing);
     g_padToggle = frame.toggle;
     for (const auto& k : kPadKeys) {
@@ -693,8 +695,11 @@ static void pollPad() {
 // report shows which window was in front and whether it fills the screen (exclusive full screen hides such windows).
 static void overlayWatch(double now, bool open) {
     static double s_hiddenSince = 0;
+    static double s_nextCheck = 0;
     static bool s_logged = false;
-    if (!open) { s_hiddenSince = 0; s_logged = false; return; }
+    if (!open) { s_hiddenSince = s_nextCheck = 0; s_logged = false; return; }
+    if (s_logged || now < s_nextCheck) return;
+    s_nextCheck = now + 0.25;
     HWND fg = GetForegroundWindow();
     DWORD pid = 0;
     if (fg) GetWindowThreadProcessId(fg, &pid);
@@ -712,7 +717,7 @@ static void overlayWatch(double now, bool open) {
     }, reinterpret_cast<LPARAM>(&f));
     if (f.hwnd && IsWindowVisible(f.hwnd)) { s_hiddenSince = 0; return; }
     if (!s_hiddenSince) s_hiddenSince = now;
-    if (s_logged || now - s_hiddenSince < 2.0) return;
+    if (now - s_hiddenSince < 2.0) return;
     s_logged = true;
     RECT wr{}, mr{};
     GetWindowRect(fg, &wr);
@@ -1204,8 +1209,9 @@ void navigate() {
             return;
         }
         if (it.adjustable()) {
-            if (g_btn[B_LEFT].fired) { adjust(it, -1); return; }
-            if (g_btn[B_RIGHT].fired) { adjust(it, +1); return; }
+            const bool once = it.type == Type::Toggle;
+            if (once ? g_btn[B_LEFT].pressed : g_btn[B_LEFT].fired) { adjust(it, -1); return; }
+            if (once ? g_btn[B_RIGHT].pressed : g_btn[B_RIGHT].fired) { adjust(it, +1); return; }
         } else if (n > th::MaxVisible) {
             // Long lists: Left / Right jump a page.
             int page = th::MaxVisible - 1;
@@ -1667,12 +1673,13 @@ void tick(double now, float dt) {
     g_drawNow = now;
     displayCaptureTick(now);
     updateInput(now);
+    const bool wasCapturing = g_capturing;
     captureTick(now);
     const bool wasOpen=g_open || g_text.active;
 
-    if (g_text.active) {
+    if (!wasCapturing && g_text.active) {
         textInputFrame();
-    } else {
+    } else if (!wasCapturing) {
         if (g_btn[B_TOGGLE].pressed) { if (g_open) close(); else open(); }
         else if (g_open) navigate();
 

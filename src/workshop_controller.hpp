@@ -13,9 +13,10 @@ struct Frame { uint16_t held=0, pressed=0; bool toggle=false; };
 // Polling is authoritative when a pad is available. Callback events are the fallback,
 // never a second independent source of presses for the same physical button.
 class Input {
-    uint16_t events=0, taps=0, previous=0;
+    uint16_t events=0, taps=0, previous=0, ignoreButtons=0;
     int sx=0, sy=0;
-    bool chord=false, hadPoll=false;
+    bool chord=false, hadPoll=false, chordTap=false, resumed=false;
+    bool ignoreX=false, ignoreY=false;
     static int axis(int value, int old) {
         if (value >= 17000) return 1;
         if (value <= -17000) return -1;
@@ -25,22 +26,41 @@ class Input {
     }
 public:
     void event(uint16_t bit, bool down) {
-        if (down && !(events & bit)) taps |= bit;
+        if (down && !(events & bit)) {
+            taps |= bit;
+            if ((bit & (RB|Left)) && ((events | bit) & (RB|Left)) == (RB|Left)) chordTap=true;
+        }
         if (down) events |= bit; else events &= ~bit;
     }
     Frame update(bool focused, bool available, uint16_t buttons, int lx, int ly, bool menu) {
-        if (!focused) { events=taps=previous=0; sx=sy=0; chord=hadPoll=false; return {}; }
-        if (hadPoll && !available) { events=taps=previous=0; sx=sy=0; chord=false; }
+        if (!focused) {
+            *this=Input{};
+            resumed=true;
+            return {};
+        }
+        if (hadPoll && !available) { events=taps=previous=0; sx=sy=0; chord=chordTap=false; }
         hadPoll=available;
-        const uint16_t physical=available ? buttons : events;
+        // A button already down at focus return is not a new press. Keep other controls usable.
+        if (resumed && available) {
+            ignoreButtons=buttons;
+            ignoreX=axis(lx,0)!=0;
+            ignoreY=axis(ly,0)!=0;
+        }
+        resumed=false;
+        ignoreButtons &= available ? buttons : 0;
+        if (!available || (lx>=-10000 && lx<=10000)) ignoreX=false;
+        if (!available || (ly>=-10000 && ly<=10000)) ignoreY=false;
+        const uint16_t physical=available ? uint16_t(buttons & ~ignoreButtons) : events;
         uint16_t held=physical;
-        sx=menu && available ? axis(lx,sx) : 0;
-        sy=menu && available ? axis(ly,sy) : 0;
+        sx=menu && available && !ignoreX ? axis(lx,sx) : 0;
+        sy=menu && available && !ignoreY ? axis(ly,sy) : 0;
         if (sx<0) held|=Left; if (sx>0) held|=Right;
         if (sy<0) held|=Down; if (sy>0) held|=Up;
         const bool nextChord=(physical & (RB|Left)) == (RB|Left);
-        Frame f{held, uint16_t((held & ~previous) | (available ? 0 : taps)), nextChord && !chord};
-        previous=held; chord=nextChord; taps=0;
+        const bool toggle=(nextChord && !chord) || (!available && chordTap);
+        Frame f{held, uint16_t((held & ~previous) | (available ? 0 : taps)), toggle};
+        if (toggle) f.pressed &= ~Left;
+        previous=held; chord=nextChord; taps=0; chordTap=false;
         return f;
     }
 };

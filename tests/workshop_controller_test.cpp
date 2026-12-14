@@ -54,5 +54,24 @@ int main() {
     pad.event(Y,true);
     pad.update(true,true,Y,0,0,true);
     if (pad.update(true,false,0,0,0,true).held) return 31; // disconnect clears stale callback state
+    Input focus;
+    focus.update(false,true,A,0,0,true);
+    auto resumed=focus.update(true,true,A|Left|RB,19000,0,true);
+    if (resumed.toggle || resumed.held || resumed.pressed) return 32;
+    if (focus.update(true,true,A|Right,19000,0,true).pressed!=Right) return 33;
+    focus.update(true,true,0,0,0,true);
+    if (focus.update(true,true,A,19000,0,true).pressed!=(A|Right)) return 34;
+    Input fallback;
+    fallback.event(RB,true); fallback.event(Left,true);
+    fallback.event(Left,false); fallback.event(RB,false);
+    auto quick=fallback.update(true,false,0,0,0,false);
+    if (!quick.toggle || quick.held || (quick.pressed & Left)) return 35;
+    if (fallback.update(true,false,0,0,0,false).toggle) return 36;
+    fallback.event(Left,true); fallback.event(Left,false);
+    fallback.event(RB,true); fallback.event(RB,false);
+    if (fallback.update(true,false,0,0,0,false).toggle) return 37;
+    Input poll;
+    poll.event(RB,true); poll.event(Left,true);
+    if (poll.update(true,true,0,0,0,false).toggle) return 38;
     return 0;
 }
