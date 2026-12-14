@@ -17,6 +17,7 @@
 - **Menu pictures for animals** (92 of 94, drawn from the side in their own textures) and **hair** where a
   character's kit has a real hair mesh (most of the game's hair is strand hair, drawn by a system the pictures don't
   cover). The part list now has 2,287 of the Peds menu's 2,319 models.
+- **Telegram channel**: Setup offers "Join the Telegram channel" after an install (the default button), the main menu has a Telegram entry that opens it, the start-up note and the new-version notice point to it.
 - gtavimods: the mod page has six screenshots and the 1.2.0 description (sent for moderation); PortWatch lists the
   trainer (`.portwatch` holds its ownership line).
 

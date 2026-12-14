@@ -24,10 +24,11 @@
 - **Player** — god mode, super jump, jetpack, noclip, time rewind, become any of 2,000+ characters, wardrobe, money.
 - **Vehicles** — 327 cars with pictures, your own garage, tuning, nitro, **flying car**, autopilot, ejector seat.
 - **Weapons** — every weapon, infinite ammo, gravity gun, airstrikes, silent aim.
-- **Jobs** — **police officer** (chases, arrests, ranks), **paramedic** and **taxi driver**, paid in cash.
+- **Jobs** — **police officer** (chases, arrests, ranks), **firefighter**, **paramedic**, **taxi driver**, courier and car delivery, paid in cash.
+- **Object Editor** — place any of the game's 11,000+ objects (ramps, barriers, containers), move them with keys, save scenes.
 - **Chaos & challenges** — hurricane, meteors, black hole, enemy and **zombie** waves, treasure hunt.
 - **Streaming** — **TikTok** and **Twitch** viewers set off effects with gifts, bits and chat votes.
-- **Achievements** — 30 of them, with points and Xbox-style popups.
+- **Achievements** — 32 of them, with points and Xbox-style popups.
 - **World & camera** — 165 weathers, time, ESP, free camera, first person.
 
 <p align="center">
