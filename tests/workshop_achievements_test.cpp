@@ -59,7 +59,11 @@ int main() {
     c.load(text);
     CHECK(c.value(Stat::Spawns) == 50 && c.value(Stat::TopSpeed) == 310 && c.value(Stat::DriveMeters) == 5000);
     CHECK(c.unlockedCount() == 4 && c.points() == b.points());
-    CHECK(!c.takeDirty());  // just loaded: nothing to write
+    CHECK(!c.dirty());
+    c.recordSave(false);
+    CHECK(c.dirty());
+    c.recordSave(true);
+    CHECK(!c.dirty());
 
     // unknown keys and ids, CRLF, junk values: skipped
     Book d;
@@ -76,7 +80,13 @@ int main() {
 
     // clear
     c.clear();
-    CHECK(c.unlockedCount() == 0 && c.value(Stat::Spawns) == 0 && c.takeDirty());
+    CHECK(c.unlockedCount() == 0 && c.value(Stat::Spawns) == 0 && c.dirty());
+    c.load("spawns=50oops\nwasted=nan\nteleports=1e999\n");
+    CHECK(c.unlockedCount() == 0 && c.value(Stat::Spawns) == 0);
+    CHECK(c.add(Stat::Spawns, 1e20).empty() && !c.dirty());
+    c.add(Stat::DriveMeters, 9999.9999);
+    c.load(c.save());
+    CHECK(c.value(Stat::DriveMeters) == 9999.9999 && !c.unlocked(size_t(road)));
 
     // moves: a step a car or a runner could make counts, a teleport doesn't
     CHECK(plausibleStep(20, 0.25, 130));

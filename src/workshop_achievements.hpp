@@ -2,6 +2,7 @@
 // free of game code, so tests/workshop_achievements_test.cpp checks it on its own. The game side (what gets measured,
 // the popup, the menu) is workshop_achievements.cpp.
 #pragma once
+#include <charconv>
 
 #include <cstdint>
 #include <cstdio>
@@ -103,10 +104,11 @@ public:
     }
 
     std::vector<int> add(Stat s, double n) {
-        if (!(n > 0) || s >= Stat::Count) return {};
+        if (!(n > 0 && n < 1e12) || s >= Stat::Count) return {};
         double& v = stat_[size_t(s)];
         if (kStats[size_t(s)].kind == Kind::Best) { if (n <= v) return {}; v = n; }
-        else v += n;
+        else if (v + n < 1e12) v += n;
+        else return {};
         dirty_ = true;
         return unlockNew();
     }
@@ -130,8 +132,8 @@ public:
         return n;
     }
 
-    // Changed since the last takeDirty(): the caller saves then.
-    bool takeDirty() { const bool d = dirty_; dirty_ = false; return d; }
+    bool dirty() const { return dirty_; }
+    void recordSave(bool success) { dirty_ = !success; }
 
     // One "key=value" per line: the counters, then "got=" with the unlocked ids. Unknown keys and ids are skipped, so
     // a file from a newer or older version still loads.
@@ -139,8 +141,11 @@ public:
         std::string out = "# Workshop Trainer achievements (written by the trainer)\n";
         char buf[96];
         for (size_t i = 0; i < size_t(Stat::Count); ++i) {
-            std::snprintf(buf, sizeof buf, "%s=%.3f\n", kStats[i].key, stat_[i]);
-            out += buf;
+            const auto digits = std::to_chars(buf, buf + sizeof buf, stat_[i], std::chars_format::general);
+            out += kStats[i].key;
+            out += '=';
+            out.append(buf, digits.ptr);
+            out += '\n';
         }
         std::string ids;
         for (size_t i = 0; i < kDefCount; ++i)
@@ -175,8 +180,11 @@ public:
             }
             const int s = statIndex(key.c_str());
             if (s < 0) continue;
-            const double v = std::strtod(val.c_str(), nullptr);
-            stat_[size_t(s)] = (v > 0 && v < 1e12) ? v : 0;
+            double v = 0;
+            const char* endValue = val.data() + val.size();
+            const auto result = std::from_chars(val.data(), endValue, v);
+            if (result.ec == std::errc{} && result.ptr == endValue && v >= 0 && v < 1e12)
+                stat_[size_t(s)] = v;
         }
         unlockNew();  // a counter already past a goal (an older file) unlocks it, quietly
         dirty_ = false;

@@ -46,13 +46,9 @@ void load() {
 
 void save() {
     const std::string text = g_book.save() + (g_popups ? "popups=1\n" : "popups=0\n");
-    const std::wstring path = iniPath(), tmp = path + L".tmp";
-    FILE* f = _wfopen(tmp.c_str(), L"wb");
-    if (!f) return;
-    const bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
-    fclose(f);
-    if (ok) MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
-    else DeleteFileW(tmp.c_str());
+    const bool ok = util::writeFile(iniPath(), text);
+    g_book.recordSave(ok);
+    if (!ok) util::log("achievements: save failed, will retry");
 }
 
 void unlocked(const std::vector<int>& got) {
@@ -85,7 +81,7 @@ void sample(double now) {
     const Ped me = game::me();
     const double dt = g_lastSample > 0 ? std::min(2.0, now - g_lastSample) : 0.0;
     g_lastSample = now;
-    if (!game::exists(me)) { g_haveLast = false; return; }
+    if (!game::exists(me)) { g_haveLast = false; g_airSince = 0; g_lastSample = 0; return; }
     const bool dead = PED::IS_PED_DEAD_OR_DYING(me, TRUE) != FALSE;
     if (dead && !g_wasDead) unlocked(g_book.add(Stat::Wasted, 1));
     g_wasDead = dead;
@@ -135,18 +131,18 @@ void tick(double now) {
     if (g_resetArmed && now > g_resetUntil) g_resetArmed = false;
     if (now >= g_nextSave) {
         g_nextSave = now + 30.0;
-        if (g_book.takeDirty()) save();
+        if (g_book.dirty()) save();
     }
 }
 
 void draw() {
+    if (!g_popups) { g_queue.clear(); g_showing = -1; return; }
     const double now = util::now();
     if (g_showing >= 0 && now > g_showUntil) g_showing = -1;
     if (g_showing < 0 && !g_queue.empty()) {
         g_showing = g_queue.front();
         g_queue.pop_front();
         g_showUntil = now + 5.0;
-        if (!g_popups) { g_showing = -1; g_queue.clear(); }
     }
     if (g_showing < 0 || ui::hidden()) return;
     const ac::Def& d = ac::kDefs[size_t(g_showing)];
@@ -162,7 +158,7 @@ void draw() {
 }
 
 void flush() {
-    if (g_loaded && g_book.takeDirty()) save();
+    if (g_loaded && g_book.dirty()) save();
 }
 
 int buildMenu() {
@@ -180,7 +176,7 @@ int buildMenu() {
     }
     m.action("Reset Progress", "Clears every achievement and counter. Select it twice within 4 seconds.", [] {
         const double now = util::now();
-        if (!g_resetArmed) {
+        if (!g_resetArmed || now > g_resetUntil) {
             g_resetArmed = true;
             g_resetUntil = now + 4.0;
             util::notify("Select Reset Progress again to clear every achievement");
@@ -188,6 +184,8 @@ int buildMenu() {
         }
         g_resetArmed = false;
         g_book.clear();
+        g_haveLast = false;
+        g_lastSample = g_airSince = 0;
         g_queue.clear();
         g_showing = -1;
         save();

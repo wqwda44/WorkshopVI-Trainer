@@ -13,9 +13,13 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <sstream>
+#include <iomanip>
+#include "workshop_scene.hpp"
 
 namespace objects {
 namespace {
+namespace scene = workshop::scene;
 
 struct Obj {
     Object e{};
@@ -30,6 +34,7 @@ constexpr size_t kMax = 150;
 std::vector<Obj> g_objs;
 int g_sel = -1;
 bool g_edit = false, g_collision = true, g_spawning = false;
+bool g_cancelPlacement = false;
 float g_step = 0.5f, g_turn = 15.f;
 double g_lastEdit = 0;
 std::map<std::string, std::vector<std::string>> g_catalog;  // category -> names
@@ -58,6 +63,14 @@ void loadCatalog() {
 
 bool alive(const Obj& o) { return o.e.valid() && game::exists(o.e); }
 
+void syncPose(Obj& o) {
+    if (o.frozen) return;
+    o.pos = game::coords(o.e);
+    const Vector3 rot = ENTITY::GET_ENTITY_ROTATION(o.e, 2);
+    const float u = unit();
+    o.rot = game::vec(rot.x / u, rot.y / u, rot.z / u);
+}
+
 void apply(Obj& o) {
     if (!alive(o)) return;
     ENTITY::SET_ENTITY_COORDS_NO_OFFSET(o.e, o.pos, FALSE, FALSE, FALSE, 0.f);
@@ -69,7 +82,10 @@ void apply(Obj& o) {
 
 Obj* selected() {
     if (g_sel < 0 || g_sel >= int(g_objs.size())) return nullptr;
-    return alive(g_objs[size_t(g_sel)]) ? &g_objs[size_t(g_sel)] : nullptr;
+    Obj& o = g_objs[size_t(g_sel)];
+    if (!alive(o)) return nullptr;
+    syncPose(o);
+    return &o;
 }
 
 void prune() {
@@ -84,14 +100,19 @@ void prune() {
 
 // Worker fiber: one object of `name` at `pos`, turned `rot` (degrees). false (and a log line) if the game won't.
 bool make(const std::string& name, Vector3 pos, Vector3 rot, bool frozen, bool ground) {
+    if (g_cancelPlacement) return false;
     const uint64_t key = util::modelKey(name);
     if (!game::loadModel(key, 5000)) {
         util::log("objects: %s (0x%016llX) didn't load", name.c_str(), (unsigned long long)key);
         return false;
     }
     Object o{};
-    const bool ok = spawnObject(key, pos, &o) && o.valid();
+    const bool ok = !g_cancelPlacement && spawnObject(key, pos, &o) && o.valid();
     game::releaseModel(key);
+    if (g_cancelPlacement) {
+        if (ok) game::deleteEntity(o);
+        return false;
+    }
     if (!ok) {
         util::log("objects: spawnObject %s failed", name.c_str());
         return false;
@@ -115,6 +136,15 @@ bool make(const std::string& name, Vector3 pos, Vector3 rot, bool frozen, bool g
     return true;
 }
 
+// Delete All can run on the UI fiber while creation waits for a model or the new object.
+void place(const char* label, std::function<void()> job) {
+    g_cancelPlacement = false;
+    g_spawning = jobs::post(label, [job = std::move(job)] {
+        if (!g_cancelPlacement) job();
+        g_spawning = false;
+    });
+}
+
 void spawn(const std::string& name) {
     prune();
     if (g_objs.size() >= kMax) return util::notify("Object limit reached (%d): delete some first", int(kMax));
@@ -124,10 +154,9 @@ void spawn(const std::string& name) {
     float gz = 0;
     if (game::groundZ(at, &gz)) at.z = gz;
     const float yaw = game::heading(me) * (game::rotIsDegrees() ? 1.f : 57.2957795f);
-    g_spawning = true;
-    jobs::post("Placing an object", [name, at, yaw] {
+    place("Placing an object", [name, at, yaw] {
         const bool ok = make(name, at, game::vec(0, 0, yaw), true, true);
-        g_spawning = false;
+        if (g_cancelPlacement) return;
         if (ok) util::notify("Placed %s", models::prettyName(name).c_str());
         else util::notify("This game build won't create %s", models::prettyName(name).c_str());
     });
@@ -157,28 +186,29 @@ void turn(float pitch, float roll, float yaw) {
 }
 
 void deleteAll() {
+    g_cancelPlacement = true;
     for (Obj& o : g_objs)
         if (alive(o)) game::deleteEntity(o.e);
     g_objs.clear();
     g_sel = -1;
 }
 
-void saveScene(const std::string& raw) {
+void saveScene(const std::string& name) {
+    if (g_spawning) return util::notify("Still placing objects");
     prune();
     if (g_objs.empty()) return util::notify("Nothing to save: spawn some objects first");
-    std::string name;
-    for (char c : raw) if (isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || c == ' ') name.push_back(c);
-    if (name.empty()) return util::notify("Give the scene a name");
+    if (!scene::validName(name)) return util::notify("Give the scene a name");
     CreateDirectoryW(scenesDir().c_str(), nullptr);
-    std::wstring wname;
-    for (const char c : name) wname.push_back(static_cast<unsigned char>(c));
-    const std::wstring path = scenesDir() + wname + L".txt";
-    FILE* f = _wfopen(path.c_str(), L"wb");
-    if (!f) return util::notify("Couldn't write the scene file");
-    fprintf(f, "# Workshop Trainer scene: model|x|y|z|pitch|roll|yaw|frozen\n");
-    for (const Obj& o : g_objs)
-        fprintf(f, "%s|%.3f|%.3f|%.3f|%.2f|%.2f|%.2f|%d\n", o.name.c_str(), o.pos.x, o.pos.y, o.pos.z, o.rot.x, o.rot.y, o.rot.z, o.frozen ? 1 : 0);
-    fclose(f);
+    const std::wstring path = scenesDir() + util::toWide(name) + L".txt";
+    std::ostringstream text;
+    text.imbue(std::locale::classic());
+    text << "# Workshop Trainer scene: model|x|y|z|pitch|roll|yaw|frozen\n" << std::fixed;
+    for (Obj& o : g_objs) {
+        syncPose(o);
+        text << o.name << '|' << std::setprecision(3) << o.pos.x << '|' << o.pos.y << '|' << o.pos.z
+             << '|' << std::setprecision(2) << o.rot.x << '|' << o.rot.y << '|' << o.rot.z << '|' << o.frozen << '\n';
+    }
+    if (!text || !util::writeFile(path, text.str())) return util::notify("Couldn't write the scene file");
     util::notify("Scene \"%s\" saved: %d objects", name.c_str(), int(g_objs.size()));
 }
 
@@ -189,10 +219,8 @@ std::vector<std::string> sceneNames() {
     if (h == INVALID_HANDLE_VALUE) return out;
     do {
         std::wstring w = fd.cFileName;
-        w = w.substr(0, w.size() - 4);
-        std::string n;
-        for (const wchar_t c : w) n.push_back(c < 128 ? static_cast<char>(c) : '_');  // names are saved ASCII
-        out.push_back(n);
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || w.size() <= 4) continue;
+        out.push_back(util::toUtf8(w.substr(0, w.size() - 4)));
     } while (FindNextFileW(h, &fd));
     FindClose(h);
     std::sort(out.begin(), out.end());
@@ -200,32 +228,32 @@ std::vector<std::string> sceneNames() {
 }
 
 void loadScene(const std::string& name) {
-    std::wstring wname;
-    for (const char c : name) wname.push_back(static_cast<unsigned char>(c));
-    const std::wstring path = scenesDir() + wname + L".txt";
+    if (g_spawning) return util::notify("Still placing objects");
+    prune();
+    if (g_objs.size() >= kMax) return util::notify("Object limit reached (%d): delete some first", int(kMax));
+    const std::wstring path = scenesDir() + util::toWide(name) + L".txt";
     struct Row { std::string model; Vector3 pos, rot; bool frozen; };
     std::vector<Row> rows;
     for (const std::string& line : util::readLines(path)) {
         if (line.empty() || line[0] == '#') continue;
         const std::vector<std::string> p = util::split(line, '|');
-        if (p.size() < 8) continue;
+        std::array<float, 6> v{};
+        if (!scene::parseRow(p, v)) continue;
         Row r;
         r.model = p[0];
-        r.pos = game::vec(float(atof(p[1].c_str())), float(atof(p[2].c_str())), float(atof(p[3].c_str())));
-        r.rot = game::vec(float(atof(p[4].c_str())), float(atof(p[5].c_str())), float(atof(p[6].c_str())));
+        r.pos = game::vec(v[0], v[1], v[2]);
+        r.rot = game::vec(v[3], v[4], v[5]);
         r.frozen = p[7] != "0";
         rows.push_back(r);
     }
     if (rows.empty()) return util::notify("That scene is empty");
-    if (g_spawning) return util::notify("Still placing objects");
-    g_spawning = true;
-    jobs::post("Loading a scene", [rows, name] {
+    place("Loading a scene", [rows = std::move(rows), name] {
         int made = 0;
         for (const Row& r : rows) {
             if (g_objs.size() >= kMax) break;
             if (make(r.model, r.pos, r.rot, r.frozen, false)) ++made;
+            if (g_cancelPlacement) return;
         }
-        g_spawning = false;
         util::notify("Scene \"%s\": %d of %d objects placed", name.c_str(), made, int(rows.size()));
     });
 }
@@ -259,7 +287,7 @@ void addCategory(ui::Menu& m, const std::string& cat, const std::string& filter)
     for (const std::string& name : g_catalog[cat]) {
         if (!f.empty() && name.find(f) == std::string::npos) continue;
         if (++shown > 600) { m.info("More...", "Search to narrow this list down.", [] { return std::string(); }); break; }
-        m.action(models::prettyName(name.substr(8)), "Place this object in front of you. Model \"" + name + "\".", [name] { spawn(name); });
+        m.action(models::prettyName(scene::label(name)), "Place this object in front of you. Model \"" + name + "\".", [name] { spawn(name); });
     }
 }
 }  // namespace
@@ -277,7 +305,7 @@ void draw() {
     float sx = 0, sy = 0;
     if (!game::worldToScreen(game::vec(p.x, p.y, p.z + 1.2f), &sx, &sy)) return;
     ui::rect(sx - ui::PX(7), sy - ui::PY(7), ui::PX(14), ui::PY(14), g_edit ? 0x35E8F0E0 : 0xFFC46BE0);
-    ui::text(models::prettyName(o->name.substr(8)) + (g_edit ? "  [" + ru("edit") + "]" : ""), sx, sy - ui::PY(18), 0.018f, 0xFFFFFFFF, 1);
+    ui::text(models::prettyName(scene::label(o->name)) + (g_edit ? "  [" + ru("edit") + "]" : ""), sx, sy - ui::PY(18), 0.018f, 0xFFFFFFFF, 1);
     if (g_edit) {
         ui::text(ru("Arrows move, PgUp/PgDn up/down, Q/E turn, Shift faster, Alt finer"), 0.5f, 0.93f, 0.02f, 0x35E8F0FF, 1);
     }
@@ -322,7 +350,7 @@ int buildMenu() {
         .info("Placed Objects", "Objects you placed and the one selected (marked on screen).", [] {
             prune();
             const Obj* o = selected();
-            return util::fmt("%d / %d", int(g_objs.size()), int(kMax)) + (o ? "  |  " + models::prettyName(o->name.substr(8)) : std::string());
+            return util::fmt("%d / %d", int(g_objs.size()), int(kMax)) + (o ? "  |  " + models::prettyName(scene::label(o->name)) : std::string());
         })
         .action("Select Next", "Selects the next object you placed.", [] { prune(); if (!g_objs.empty()) g_sel = (g_sel + 1) % int(g_objs.size()); })
         .action("Select Previous", "Selects the previous object you placed.", [] {
@@ -364,16 +392,17 @@ int buildMenu() {
             util::notify(o->frozen ? "Object frozen" : "Object unfrozen");
         })
         .toggle("Collision", &g_collision, "Objects you placed block you and vehicles. Off: you pass through them.", [] {
-            for (Obj& o : g_objs) apply(o);
+            for (const Obj& o : g_objs)
+                if (alive(o)) ENTITY::SET_ENTITY_COLLISION(o.e, g_collision ? TRUE : FALSE, TRUE, FALSE);
         })
         .action("Copy Selected", "Places a copy of the selected object one step to its right.", [] {
             Obj* o = selected(); if (!o) return;
             if (g_objs.size() >= kMax || g_spawning) return util::notify("Can't place more objects right now");
             const Obj c = *o;
-            g_spawning = true;
-            jobs::post("Copying an object", [c] {
-                make(c.name, game::vec(c.pos.x + g_step * 2, c.pos.y, c.pos.z), c.rot, c.frozen, false);
-                g_spawning = false;
+            const Vector3 at = game::offset(o->e, g_step, 0.f, 0.f);
+            place("Copying an object", [c, at] {
+                if (!make(c.name, at, c.rot, c.frozen, false) && !g_cancelPlacement)
+                    util::notify("This game build won't create %s", models::prettyName(c.name).c_str());
             });
         })
         .action("Delete Selected", "Removes the selected object.", [] {
