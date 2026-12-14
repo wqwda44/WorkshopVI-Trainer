@@ -1,6 +1,6 @@
 # Kerosene changelog
 
-## Workshop Trainer 1.3.2 (not released yet)
+## Workshop Trainer 1.3.2 (2026-12-14)
 
 - **Fixed: the menu could vanish under the game** with Steady Picture on (1.3.1). larp keeps its borderless window
   topmost in that mode and raises it on every activation (coming back with Alt+Tab, a click) without bringing the
@@ -8,6 +8,17 @@
   taking the keys, but couldn't be seen. ViceHook only raises its window while nothing is being repainted, so an open
   menu stayed hidden. The trainer now checks ten times a second and puts the overlay back above the game window
   (asynchronously, the game never waits for it).
+- Menu input: a key or pad button still held when you come back to the game is no longer taken as a new press; held
+  keys step through the menu on the menu's own repeat (Windows' key repeat only in text entry); a toggle flips once
+  per press; a quick RB + Left tap on the pad opens the menu; capturing a new hotkey no longer also acts in the menu.
+  The "menu can't be seen" check runs four times a second instead of every frame.
+- Object Editor: the selected object's position and rotation follow it when the game moves it (an unfrozen object
+  that falls or is pushed), so moving and saving start from where it really is; Delete All also cancels objects
+  still being placed; Save Scene says so instead of saving while objects are still being placed.
+- Scenes: names may use any letters (not only Latin), except the characters Windows forbids in file names; scene
+  files are written and read the same way whatever the system's number format, and a damaged line is skipped.
+- Achievements: progress is kept when the file can't be written (it is saved again later), stored numbers are read
+  strictly, air-time tracking starts over when your character is replaced, and the reset confirmation expires.
 
 ## Workshop Trainer 1.3.1 (2026-12-14)
 
