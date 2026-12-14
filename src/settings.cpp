@@ -14,6 +14,25 @@ extern bool g_unloaded;  // main.cpp
 namespace settingsm {
 namespace {
 std::wstring path() { return util::dataDir() + L"settings.ini"; }
+
+// Steady Picture (1.3.1). The menu and banners are drawn in ViceHook's own see-through window over the game. larp
+// presents with tearing to a borderless window, which Windows shows straight from the game (Independent Flip) while
+// nothing covers it; each time that window appears or changes, Windows switches to composing the screen and back, and
+// on NVIDIA laptops / VRR monitors that switch shows as a black flash or the picture dimming (reported 1.3.0, taxi
+// banner). larp has an option for this, LARP_BORDERLESS_COMPOSED=1: its borderless window then stays a pixel short of
+// the monitor and always composed, so nothing switches. larp reads it when it places the window, after plugins load,
+// so setting it in our own process at load is enough. Not set when the player chose either larp option themselves.
+bool g_steadyByUs = false;
+bool envSet(const wchar_t* name) { return GetEnvironmentVariableW(name, nullptr, 0) > 0; }
+void setSteadyEnv(bool on) {
+    if (on) {
+        if (envSet(L"LARP_BORDERLESS_COMPOSED") || envSet(L"LARP_BORDERLESS_EXACT")) return;
+        g_steadyByUs = SetEnvironmentVariableW(L"LARP_BORDERLESS_COMPOSED", L"1") != FALSE;
+    } else if (g_steadyByUs) {
+        SetEnvironmentVariableW(L"LARP_BORDERLESS_COMPOSED", nullptr);
+        g_steadyByUs = false;
+    }
+}
 // Preferences of the 0.11+ modules (keys, speeds, radii), kept in settings.ini: read when a module registers one,
 // written whenever one changes (checked once a second). Modes themselves are never switched on at start.
 struct Kept { std::string key; int* i; float* f; float lo, hi; double last; };
@@ -154,6 +173,7 @@ void load() {
     s.showPreviews = ini.geti("show_previews", s.showPreviews) != 0;
     s.textNudge = std::max(-0.3f, std::min(0.3f, ini.getf("text_nudge", s.textNudge)));
     s.experimental = ini.geti("experimental", s.experimental) != 0;
+    s.steadyPicture = ini.geti("steady_picture", s.steadyPicture) != 0;
     for (int i = 0; i < int(ui::Hotkey::Count); ++i) {
         const ui::Hotkey h = ui::Hotkey(i);
         const std::string v = util::lower(util::trim(ini.get(ui::hotkeyIniKey(h), "auto")));
@@ -192,6 +212,22 @@ void tick(double now) {
     if (g_savePending && now >= g_saveAt) flush();
 }
 
+// DllMain: only the one key, read straight from the file (no natives, no notifications).
+void steadyPictureAtLoad() {
+    util::Ini ini;
+    bool on = ui::settings.steadyPicture;
+    if (ini.load(path())) on = ini.geti("steady_picture", on ? 1 : 0) != 0;
+    ui::settings.steadyPicture = on;
+    if (on) setSteadyEnv(true);
+}
+void steadyPictureLog() {
+    if (g_steadyByUs)
+        util::log("picture: Steady Picture on: asked larp to keep its borderless window composed (LARP_BORDERLESS_COMPOSED=1), "
+                  "so the menu and banners can't make the screen flicker or dim (Menu Settings > Steady Picture)");
+    else if (envSet(L"LARP_BORDERLESS_COMPOSED") || envSet(L"LARP_BORDERLESS_EXACT"))
+        util::log("picture: larp's borderless mode was chosen outside the trainer (LARP_BORDERLESS_COMPOSED / _EXACT set); left as it is");
+    else util::log("picture: Steady Picture off");
+}
 void keepInt(const char* key, int* v, int lo, int hi) {
     util::Ini ini;
     if (ini.load(path())) *v = std::max(lo, std::min(hi, ini.geti(key, *v)));
@@ -225,6 +261,7 @@ void flush() {
     ini.seti("show_previews", s.showPreviews);
     ini.setf("text_nudge", s.textNudge);
     ini.seti("experimental", s.experimental);
+    ini.seti("steady_picture", s.steadyPicture);
     for (int i = 0; i < int(ui::Hotkey::Count); ++i)
         ini.set(ui::hotkeyIniKey(ui::Hotkey(i)), s.keys[i] ? ui::keyName(s.keys[i]) : std::string("auto"));
     ini.save(path(), "# Workshop Trainer settings (written by the menu; safe to edit while the game is closed)\n"
@@ -315,6 +352,14 @@ int buildMenu() {
         .link("Appearance", appearance, "Menu position, width, colours, themes and fonts.")
         .toggle("Experimental Options", &s.experimental,
                 "Unlocks EXP commands that are still being checked in game.", persist)
+        .toggle("Steady Picture", &s.steadyPicture,
+                "Stops the screen from flickering or dimming when the menu or a job banner shows over the game (larp / Vodka). "
+                "Applies the next time the game starts, or after Alt+Enter twice.", [] {
+                    setSteadyEnv(ui::settings.steadyPicture);
+                    save();
+                    flush();
+                    util::notify("Steady Picture: applies after a game restart or Alt+Enter twice");
+                })
         .toggle("Clean Recording Mode", &s.cleanMode,
                 "Hides overlays and notifications while the menu is closed. See Hotkeys for its shortcut.")
         .link("Hotkeys", keysM, "Shortcuts for menu, recording, camera, noclip and first-person view.")

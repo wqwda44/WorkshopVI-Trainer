@@ -130,7 +130,7 @@ void draw() {
         }
     } else if (g_target.valid() && game::exists(g_target)) {
         const float d = game::dist(game::coords(g_target), game::coords(game::me()));
-        drawBanner(util::fmt(ru("CONTRACT: $%d  |  %.0f m  |  %.0f s left").c_str(), g_reward, d, std::max(0.0, g_contractEnd - now)), 0xFFD36BFF);
+        drawBanner(util::fmt(ru("CONTRACT: $%d  |  %.0f m  |  %.0f s left").c_str(), g_reward, util::meters10(d), std::max(0.0, g_contractEnd - now)), 0xFFD36BFF);
         Vector3 at = game::coords(g_target);
         at.z += 1.2f;
         float sx = 0, sy = 0;

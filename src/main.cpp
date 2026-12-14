@@ -287,6 +287,7 @@ void uiMain() {
     instance::waitForTurn();  // another copy of Kerosene may already run this game: then nothing below runs
     srand(GetTickCount());
     settingsm::load();
+    settingsm::steadyPictureLog();
     speedometer::load();
     visuals::load();
     models::load();
@@ -394,6 +395,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
     case DLL_PROCESS_ATTACH:
         g_module = module;
         DisableThreadLibraryCalls(module);
+        settingsm::steadyPictureAtLoad();  // before larp places its window (see settings.cpp)
         scriptRegister(module, uiMain);
         scriptRegister(module, jobs::workerMain);
         keyboardHandlerRegister(ui::onKeyboard);

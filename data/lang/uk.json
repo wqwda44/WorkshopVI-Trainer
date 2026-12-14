@@ -2424,6 +2424,9 @@
     "Telegram: WorkshopVI": "Telegram: WorkshopVI",
     "News, new versions and betas first, help and votes on new features. Opens t.me/WorkshopVI in your browser.": "Новини, нові версії та бета-збірки першими, допомога й голосування за нові функції. Відкриє t.me/WorkshopVI у браузері.",
     "Telegram channel opened in your browser": "Канал у Telegram відкрито в браузері",
-    "News and betas first: t.me/WorkshopVI (main menu > Telegram)": "Новини й бета-версії першими: t.me/WorkshopVI (головне меню > Telegram)"
+    "News and betas first: t.me/WorkshopVI (main menu > Telegram)": "Новини й бета-версії першими: t.me/WorkshopVI (головне меню > Telegram)",
+    "Steady Picture": "Стабільна картинка",
+    "Stops the screen from flickering or dimming when the menu or a job banner shows over the game (larp / Vodka). Applies the next time the game starts, or after Alt+Enter twice.": "Екран не блимає й не тьмяніє, коли поверх гри з'являється меню або плашка роботи (larp / Vodka). Вмикається під час наступного запуску гри або після подвійного Alt+Enter.",
+    "Steady Picture: applies after a game restart or Alt+Enter twice": "Стабільна картинка: спрацює після перезапуску гри або подвійного Alt+Enter"
   }
 }

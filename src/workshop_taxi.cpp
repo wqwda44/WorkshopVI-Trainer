@@ -219,17 +219,17 @@ void draw() {
     if (g_medic) {
         if (g_stage == Stage::Hailing && !g_fare.valid()) line = ru(game::vehicle().valid() ? "AMBULANCE: waiting for a call..." : "AMBULANCE: get in a vehicle");
         else if (g_stage == Stage::Hailing && g_fare.valid())
-            line = util::fmt(ru("AMBULANCE: pick up the patient  |  %.0f m").c_str(), game::dist(game::coords(game::me()), game::coords(g_fare)));
+            line = util::fmt(ru("AMBULANCE: pick up the patient  |  %.0f m").c_str(), util::meters10(game::dist(game::coords(game::me()), game::coords(g_fare))));
         else if (g_stage == Stage::Boarding) line = ru("AMBULANCE: the patient is getting in");
         else if (g_stage == Stage::Riding)
-            line = util::fmt(ru("AMBULANCE: %s  |  %.0f m  |  %.0f s left").c_str(), g_destName.c_str(), dist2d(game::coords(game::me()), g_dest),
+            line = util::fmt(ru("AMBULANCE: %s  |  %.0f m  |  %.0f s left").c_str(), g_destName.c_str(), util::meters10(dist2d(game::coords(game::me()), g_dest)),
                              std::max(0.0, g_par - (now - g_rideStart)));
     } else if (g_stage == Stage::Hailing && !g_fare.valid()) line = ru(game::vehicle().valid() ? "TAXI: looking for a fare..." : "TAXI: get in a vehicle");
     else if (g_stage == Stage::Hailing && g_fare.valid())
-        line = util::fmt(ru("TAXI: pick up the fare  |  %.0f m").c_str(), game::dist(game::coords(game::me()), game::coords(g_fare)));
+        line = util::fmt(ru("TAXI: pick up the fare  |  %.0f m").c_str(), util::meters10(game::dist(game::coords(game::me()), game::coords(g_fare))));
     else if (g_stage == Stage::Boarding) line = ru("TAXI: the fare is getting in");
     else if (g_stage == Stage::Riding)
-        line = util::fmt(ru("TAXI: %s  |  %.0f m  |  %.0f s").c_str(), g_destName.c_str(), dist2d(game::coords(game::me()), g_dest),
+        line = util::fmt(ru("TAXI: %s  |  %.0f m  |  %.0f s").c_str(), g_destName.c_str(), util::meters10(dist2d(game::coords(game::me()), g_dest)),
                          std::max(0.0, g_par - (now - g_rideStart)));
     if (now < g_lastPayUntil) line = (line.empty() ? "" : line + "  |  ") + g_lastPay;
     if (line.empty()) return;

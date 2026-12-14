@@ -50,6 +50,8 @@
 // ============================================================================================
 namespace util {
 std::string fmt(const char* f, ...);
+// A distance for a banner, in 10 m steps: one that changes every frame repaints the overlay every frame.
+inline double meters10(double m) { return std::floor(m / 10.0 + 0.5) * 10.0; }
 void notify(const char* f, ...);  // corner notification (skipped in clean recording mode) + one log line
 void toast(const char* f, ...);   // corner notification only: for when the same event already has its own log line
 void log(const char* f, ...);     // ViceHook.log, prefixed "[Kerosene]"
@@ -229,6 +231,7 @@ struct Settings {
     bool pricedown = false;
     bool fastMenu = true;
     bool showPreviews = true;
+    bool steadyPicture = true;  // larp / Vodka: keep the game window composed, so the overlay never makes the screen flicker
     int keys[5] = {0, 0, 0, 0, 0}; // hotkeys by ui::Hotkey; 0: automatic (see hotkey())
 };
 extern Settings settings;

@@ -402,10 +402,10 @@ void draw() {
             float sx = 0, sy = 0;
             if (game::worldToScreen(mark, &sx, &sy)) {
                 ui::rect(sx - ui::PX(8), sy - ui::PY(8), ui::PX(16), ui::PY(16), 0xFFC46BE0);
-                ui::text(util::fmt("%.0f m", std::sqrt(dx * dx + dy * dy)), sx, sy - ui::PY(18), 0.02f, 0xFFC46BFF, 1);
+                ui::text(util::fmt("%.0f m", util::meters10(std::sqrt(dx * dx + dy * dy))), sx, sy - ui::PY(18), 0.02f, 0xFFC46BFF, 1);
             }
         }
-        banner(util::fmt(ru("TREASURE: %d left  |  nearest %.0f m  |  %.0f s").c_str(), left, nearest, std::max(0.0, g_huntEnd - now)), 0xFFC46BFF, y);
+        banner(util::fmt(ru("TREASURE: %d left  |  nearest %.0f m  |  %.0f s").c_str(), left, util::meters10(nearest), std::max(0.0, g_huntEnd - now)), 0xFFC46BFF, y);
         y += 0.05f;
     }
     if (now < g_showUntil) banner(g_stuntText, 0x35E8F0FF, y);

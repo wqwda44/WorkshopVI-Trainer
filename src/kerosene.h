@@ -369,7 +369,8 @@ namespace bodyguards {
 inline bool isBodyguard(const Entity& e) { return isBodyguard(toHandle(e)); }
 }  // namespace bodyguards
 namespace settingsm { int buildMenu(); void load(); void save(); void tick(double now); void flush(); void resetEffects();
-                      void keepInt(const char* key, int* v, int lo, int hi); void keepFloat(const char* key, float* v, float lo, float hi); }
+                      void keepInt(const char* key, int* v, int lo, int hi); void keepFloat(const char* key, float* v, float lo, float hi);
+                      void steadyPictureAtLoad(); void steadyPictureLog(); }
 namespace selftest  { void tick(double now); }
 namespace lab       { void tick(double now); }
 namespace anims     { int buildMenu(); }  // scenario animations (animations.cpp)

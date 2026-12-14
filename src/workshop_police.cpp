@@ -278,7 +278,7 @@ void draw() {
     if (g_stage == Stage::Waiting) line = util::fmt(ru("POLICE rank %d: waiting for a call...").c_str(), g_rank);
     else if (g_stage == Stage::Active && g_suspect.valid() && game::exists(g_suspect))
         line = util::fmt(ru("POLICE rank %d: %s  |  %.0f m  |  %.0f s").c_str(), g_rank, ru(callName(g_call)).c_str(),
-                         game::dist(game::coords(game::me()), game::coords(g_suspect)), std::max(0.0, g_callEnd - now));
+                         util::meters10(game::dist(game::coords(game::me()), game::coords(g_suspect))), std::max(0.0, g_callEnd - now));
     else if (g_stage == Stage::Cuffing)
         line = util::fmt(ru("POLICE: keep aiming, cuffing...  %d%%").c_str(), int(std::min(1.0, (now - g_aimSince) / 2.5) * 100));
     if (now < g_lastPayUntil) line = (line.empty() ? "" : line + "  |  ") + g_lastPay;

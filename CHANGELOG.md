@@ -1,5 +1,19 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.3.1 (not released yet)
+
+- **Steady Picture** (Menu Settings, on by default): the screen no longer flickers or dims when the menu or a job
+  banner shows over the game. The menu is drawn in a see-through window over larp's borderless window; Windows shows
+  that window straight from the game while nothing covers it, and each time ours appeared or changed it switched to
+  composing the screen and back, which on NVIDIA laptops and VRR monitors shows as a black flash or a darker picture.
+  The trainer now asks larp for its composed borderless mode (`LARP_BORDERLESS_COMPOSED=1`, set in the game's own
+  process at load, before larp places its window), so nothing switches. Left alone when you set larp's
+  `LARP_BORDERLESS_COMPOSED` / `LARP_BORDERLESS_EXACT` yourself; off in Settings, applied after a restart or Alt+Enter
+  twice.
+- Job and challenge banners (taxi, ambulance, police, fire, courier, car delivery, contracts, treasure) show distances
+  in 10 m steps, so the overlay is repainted when the number changes, not every frame you drive.
+- Banners and markers step aside while the game's screen is black (fades, loading screens).
+
 ## Workshop Trainer 1.3.0 (2026-12-14)
 
 - **Object Editor** (World > Object Editor): place any of the game's 11,219 prop archetypes (`data/props.txt`, 15

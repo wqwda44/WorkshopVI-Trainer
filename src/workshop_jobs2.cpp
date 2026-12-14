@@ -260,18 +260,18 @@ void draw() {
     case Job::None: line = ru("JOBS: waiting for a call..."); break;
     case Job::Fire:
         line = util::fmt(ru("FIRE: %s  |  %d burning  |  %.0f m  |  %.0f s").c_str(), g_place.c_str(),
-                         FIRE::GET_NUMBER_OF_FIRES_IN_RANGE(g_at, 20.f), dist2d(me, g_at), std::max(0.0, g_until - now));
+                         FIRE::GET_NUMBER_OF_FIRES_IN_RANGE(g_at, 20.f), util::meters10(dist2d(me, g_at)), std::max(0.0, g_until - now));
         if (dist2d(me, g_at) < 30.f) line += "  |  " + ru("aim at the flames to put them out");
         break;
     case Job::Courier:
         line = g_stage == Stage::ToPickup
-            ? util::fmt(ru("COURIER: pick up at %s  |  %.0f m  |  %.0f s").c_str(), g_place.c_str(), dist2d(me, g_at), std::max(0.0, g_until - now))
-            : util::fmt(ru("COURIER: deliver to %s  |  %.0f m  |  %.0f s").c_str(), g_dropName.c_str(), dist2d(me, g_drop), std::max(0.0, g_until - now));
+            ? util::fmt(ru("COURIER: pick up at %s  |  %.0f m  |  %.0f s").c_str(), g_place.c_str(), util::meters10(dist2d(me, g_at)), std::max(0.0, g_until - now))
+            : util::fmt(ru("COURIER: deliver to %s  |  %.0f m  |  %.0f s").c_str(), g_dropName.c_str(), util::meters10(dist2d(me, g_drop)), std::max(0.0, g_until - now));
         break;
     case Job::Car:
         line = g_stage == Stage::ToPickup
-            ? util::fmt(ru("CAR DELIVERY: collect the %s  |  %.0f m").c_str(), g_place.c_str(), dist2d(me, game::coords(g_carVeh)))
-            : util::fmt(ru("CAR DELIVERY: to %s  |  %.0f m  |  %.0f s").c_str(), g_dropName.c_str(), dist2d(me, g_drop), std::max(0.0, g_until - now));
+            ? util::fmt(ru("CAR DELIVERY: collect the %s  |  %.0f m").c_str(), g_place.c_str(), util::meters10(dist2d(me, game::coords(g_carVeh))))
+            : util::fmt(ru("CAR DELIVERY: to %s  |  %.0f m  |  %.0f s").c_str(), g_dropName.c_str(), util::meters10(dist2d(me, g_drop)), std::max(0.0, g_until - now));
         break;
     }
     if (now < g_lastPayUntil) line += "  |  " + g_lastPay;
