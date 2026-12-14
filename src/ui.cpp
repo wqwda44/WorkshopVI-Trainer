@@ -446,7 +446,20 @@ void open() {
 }
 void close() { g_open = false; }
 bool isOpen() { return g_open; }
-bool hidden() { return settings.cleanMode && !g_open; }
+// Banners and markers step aside while the game's screen is black (a fade, a loading screen, wasted / busted):
+// drawn over a black frame they look like the screen broke (reported 1.3.0). The menu itself still shows.
+bool screenDark() {
+    static double next = 0;
+    static bool dark = false;
+    const double now = util::now();
+    if (now < next) return dark;
+    next = now + 0.1;
+    dark = (game::nativeOk(0x20D007B80AB8D37Full) && CAM::IS_SCREEN_FADED_OUT()) ||
+           (game::nativeOk(0x184772FFFD0C6410ull) && CAM::IS_SCREEN_FADING_OUT()) ||
+           (game::nativeOk(0x6F9A64F38E2B40A7ull) && DLC::GET_IS_LOADING_SCREEN_ACTIVE());
+    return dark;
+}
+bool hidden() { return !g_open && (settings.cleanMode || screenDark()); }
 
 // ---------------------------------------------------------------------------------------------
 //  Input
