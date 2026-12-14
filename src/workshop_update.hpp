@@ -31,11 +31,14 @@ inline Version parseVersion(std::string_view s) {
     while (i < s.size() && (s[i] == 'v' || s[i] == 'V' || s[i] == ' ')) ++i;
     int parts[3] = {0, 0, 0}, n = 0;
     while (n < 3) {
-        if (i >= s.size() || s[i] < '0' || s[i] > '9') break;
+        if (i >= s.size() || s[i] < '0' || s[i] > '9') return {};
         int x = 0;
         while (i < s.size() && s[i] >= '0' && s[i] <= '9' && x < 100000) x = x * 10 + (s[i++] - '0');
+        if (i < s.size() && s[i] >= '0' && s[i] <= '9') return {};
         parts[n++] = x;
-        if (i < s.size() && s[i] == '.') ++i; else break;
+        if (i == s.size() || s[i] != '.') break;
+        if (n == 3) return {};
+        ++i;
     }
     if (n < 2) return v;
     v.major = parts[0]; v.minor = parts[1]; v.patch = parts[2];
@@ -59,6 +62,8 @@ struct Release {
 
 // Reads GitHub's /releases/latest answer. Links are only taken from this repository's own release pages.
 inline bool readRelease(std::string_view text, Release* out, std::string* why) {
+    *out = Release{};
+    why->clear();
     json::Value root;
     if (!json::parse(text, &root, why)) return false;
     if (!root.isObject()) { *why = "unexpected answer"; return false; }
@@ -67,23 +72,19 @@ inline bool readRelease(std::string_view text, Release* out, std::string* why) {
     out->version = parseVersion(out->tag);
     if (!out->version.ok) { *why = "the latest release has no version number (" + out->tag + ")"; return false; }
     const std::string pagePrefix = std::string("https://github.com/") + kRepo + "/releases/";
-    const std::string filePrefix = pagePrefix + "download/";
+    const std::string filePrefix = pagePrefix + "download/" + out->tag + "/";
+    const std::string stem = "WorkshopVI-Trainer-" + out->version.text();
     out->page = root.str("html_url");
     if (out->page.compare(0, pagePrefix.size(), pagePrefix) != 0) out->page = releasesPage();
     if (const json::Value* assets = root.get("assets"); assets && assets->type == json::Value::Type::Array) {
         for (const json::Value& a : assets->a) {
             const std::string name = a.str("name"), url = a.str("browser_download_url");
-            if (url.compare(0, filePrefix.size(), filePrefix) != 0) continue;
-            // The name becomes a file name in the download folder: plain characters only, no path.
-            if (name.empty() || name.size() > 120 || name.find("..") != std::string::npos ||
-                name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos)
-                continue;
-            auto ends = [&](std::string_view tail) { return name.size() >= tail.size() && name.compare(name.size() - tail.size(), tail.size(), tail) == 0; };
-            if (name.rfind("WorkshopVI-Trainer-", 0) == 0 && ends("-windows-x64.zip")) {
+            if (url != filePrefix + name) continue;
+            if (name == stem + "-windows-x64.zip") {
                 out->zipName = name;
                 out->zipUrl = url;
                 if (const json::Value* size = a.get("size"); size && size->type == json::Value::Type::Number) out->zipSize = size->n;
-            } else if (ends("SHA256SUMS.txt")) {
+            } else if (name == stem + "-SHA256SUMS.txt" || name == "SHA256SUMS.txt") {
                 out->sumsName = name;
                 out->sumsUrl = url;
             }
@@ -94,6 +95,7 @@ inline bool readRelease(std::string_view text, Release* out, std::string* why) {
 
 // The SHA256 that a SHA256SUMS file ("<64 hex>  <file name>" per line) lists for `file`, in lower case; "" if none.
 inline std::string sumFor(std::string_view sums, std::string_view file) {
+    if (sums.substr(0, 3) == "\xEF\xBB\xBF") sums.remove_prefix(3);
     size_t pos = 0;
     while (pos < sums.size()) {
         size_t end = sums.find('\n', pos);

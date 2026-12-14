@@ -71,6 +71,8 @@ static void files() {
     CHECK(f.code == "uk" && f.name == "Українська" && f.author == "tester");
     CHECK(f.words.size() == 2);  // the unsafe line, the untranslated ones and the number are left out
     CHECK(f.refused == 1);
+    CHECK(workshop::parseLanguageFile(R"({"language":"French","code":"fr","strings":{"Settings":"Options"}})", &f, &why));
+    CHECK(f.words.size() == 1 && f.words.at("Settings") == "Options" && f.refused == 0);
     CHECK(!workshop::parseLanguageFile(R"({"language": "X", "code": "ru", "strings": {}})", &f, &why));
     CHECK(!workshop::parseLanguageFile(R"({"language": "X", "code": "bad code", "strings": {}})", &f, &why));
     CHECK(!workshop::parseLanguageFile(R"({"language": "", "code": "xx", "strings": {}})", &f, &why));
@@ -121,6 +123,15 @@ static void updates() {
     CHECK(r.zipName == "WorkshopVI-Trainer-1.0.3-windows-x64.zip" && r.zipSize == 5068815.0);  // the foreign link is ignored
     CHECK(r.sumsName == "WorkshopVI-Trainer-1.0.3-SHA256SUMS.txt");
     CHECK(r.page == base + "tag/v1.0.3");
+    auto mixed = answer;
+    mixed.replace(mixed.find("https://example.com/evil.zip"), std::string("https://example.com/evil.zip").size(),
+                  base + "download/v1.0.3/WorkshopVI-Trainer-9.9.9-windows-x64.zip");
+    CHECK(up::readRelease(mixed, &r, &why));
+    CHECK(r.zipName == "WorkshopVI-Trainer-1.0.3-windows-x64.zip");
+    CHECK(up::readRelease(R"({"tag_name":"v1.0.4","assets":[]})", &r, &why));
+    CHECK(r.zipUrl.empty() && r.sumsUrl.empty() && r.zipSize == 0);
+    CHECK(!up::parseVersion("v1.2.").ok);
+    CHECK(!up::parseVersion("v1.2.999999999999").ok);
     CHECK(!up::readRelease(R"({"message": "Not Found", "documentation_url": "x"})", &r, &why) && why == "GitHub: Not Found");
 
     const std::string hash(64, 'a');
@@ -129,6 +140,7 @@ static void updates() {
     CHECK(up::sumFor(sums, "WorkshopVI-Trainer-1.0.3-windows-x64.zip") == hash);
     CHECK(up::sumFor(sums, "other.zip") == "b1faee9d3d1b7e6e9c7a63994f96cc443ef43bce0bb0d7c8d3813236c71f6526");
     CHECK(up::sumFor(sums, "missing.zip").empty());
+    CHECK(up::sumFor("\xEF\xBB\xBF" + sums, "other.zip") == up::sumFor(sums, "other.zip"));
 }
 
 // workshop-langfile-test FILE...: loads each language file the way the trainer does; fails on an unusable file, a

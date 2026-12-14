@@ -74,6 +74,8 @@ inline bool safeTranslation(std::string_view english, std::string_view translate
 
 // Reads a language file. false with the reason in *why when it can't be used at all; unsafe lines are only counted.
 inline bool parseLanguageFile(std::string_view text, LanguageFile* out, std::string* why) {
+    *out = LanguageFile{};
+    why->clear();
     json::Value root;
     if (!json::parse(text, &root, why)) return false;
     if (!root.isObject()) { *why = "the file must be one { ... } object"; return false; }
