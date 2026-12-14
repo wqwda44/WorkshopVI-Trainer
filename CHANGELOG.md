@@ -1,6 +1,6 @@
 # Kerosene changelog
 
-## Workshop Trainer 1.3.1 (not released yet)
+## Workshop Trainer 1.3.1 (2026-12-14)
 
 - **Steady Picture** (Menu Settings, on by default): the screen no longer flickers or dims when the menu or a job
   banner shows over the game. The menu is drawn in a see-through window over larp's borderless window; Windows shows
@@ -13,6 +13,8 @@
 - Job and challenge banners (taxi, ambulance, police, fire, courier, car delivery, contracts, treasure) show distances
   in 10 m steps, so the overlay is repainted when the number changes, not every frame you drive.
 - Banners and markers step aside while the game's screen is black (fades, loading screens).
+- Update check: takes only the release's own zip and checksum file (under that release's tag), refuses version
+  numbers with extra parts or junk, and reads a checksum file saved with a BOM.
 
 ## Workshop Trainer 1.3.0 (2026-12-14)
 
