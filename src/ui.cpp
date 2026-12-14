@@ -735,8 +735,56 @@ static void overlayWatch(double now, bool open) {
               owner && owner != fg ? " (not the window in front: ViceHook picked another window)" : "");
 }
 
+// The menu kept above the game (1.3.1). With Steady Picture larp keeps its borderless window topmost and raises it on
+// every activation with SWP_NOOWNERZORDER, which leaves ViceHook's overlay (owned by that window) under it: the menu
+// was open but couldn't be seen (reported 1.3.1, reproduced: still under after 6 s). ViceHook raises its window again
+// only while nothing is being repainted, and an open menu repaints all the time. So: ten times a second, while the
+// overlay shows and the game is in front, put the overlay back on top if the game's window is above it. Async, so
+// the game's thread never waits for ViceHook's.
+static HWND findOverlay() {
+    struct Find { HWND hwnd; } f{nullptr};
+    EnumWindows([](HWND h, LPARAM p) -> BOOL {
+        DWORD wp = 0;
+        GetWindowThreadProcessId(h, &wp);
+        wchar_t cls[32] = {};
+        if (wp == GetCurrentProcessId() && GetClassNameW(h, cls, 32) && wcscmp(cls, L"ViceHookOverlay") == 0) {
+            reinterpret_cast<Find*>(p)->hwnd = h;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&f));
+    return f.hwnd;
+}
+static void overlayKeepOnTop(double now) {
+    static double s_next = 0, s_nextFind = 0;
+    static HWND s_overlay = nullptr;
+    static int s_raised = 0;
+    if (now < s_next) return;
+    s_next = now + 0.1;
+    HWND fg = GetForegroundWindow();
+    DWORD pid = 0;
+    if (fg) GetWindowThreadProcessId(fg, &pid);
+    if (!fg || pid != GetCurrentProcessId()) return;
+    if (!s_overlay || !IsWindow(s_overlay)) {
+        s_overlay = nullptr;
+        if (now < s_nextFind) return;
+        s_nextFind = now + 1.0;
+        if (!(s_overlay = findOverlay())) return;
+    }
+    if (s_overlay == fg || !IsWindowVisible(s_overlay)) return;
+    bool under = false;
+    for (HWND h = GetWindow(s_overlay, GW_HWNDPREV); h; h = GetWindow(h, GW_HWNDPREV))
+        if (h == fg) { under = true; break; }
+    if (!under) return;
+    SetWindowPos(s_overlay, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    if (s_raised++ < 5)
+        util::log("overlay: the game's window was above the menu (larp keeps it topmost); put the menu back on top");
+}
+
 static void updateInput(double now) {
     overlayWatch(now, isOpen());
+    overlayKeepOnTop(now);
     pollPad();
     for (int k = 0; k < 256; ++k) {
         g_pressedNow[k] = g_presses[k] > 0;

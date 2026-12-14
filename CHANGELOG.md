@@ -1,5 +1,14 @@
 # Kerosene changelog
 
+## Workshop Trainer 1.3.2 (not released yet)
+
+- **Fixed: the menu could vanish under the game** with Steady Picture on (1.3.1). larp keeps its borderless window
+  topmost in that mode and raises it on every activation (coming back with Alt+Tab, a click) without bringing the
+  windows it owns along, so ViceHook's overlay, the menu and banners, ended up under the game: the menu was open,
+  taking the keys, but couldn't be seen. ViceHook only raises its window while nothing is being repainted, so an open
+  menu stayed hidden. The trainer now checks ten times a second and puts the overlay back above the game window
+  (asynchronously, the game never waits for it).
+
 ## Workshop Trainer 1.3.1 (2026-12-14)
 
 - **Steady Picture** (Menu Settings, on by default): the screen no longer flickers or dims when the menu or a job
