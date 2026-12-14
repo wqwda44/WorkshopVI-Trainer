@@ -706,7 +706,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     }
 
     const std::wstring pictures = previewCount(mods) >= 2500 ? std::wstring() : makePreviews(title, dir, mods, false);
-    const TASKDIALOG_BUTTON done[] = {{1000, T(L"Открыть папку mods", L"Open the mods folder")}, {IDOK, T(L"Готово", L"Done")}};
+    const TASKDIALOG_BUTTON done[] = {{1002, T(L"Подписаться на канал в Telegram", L"Join the Telegram channel")},
+                                      {1000, T(L"Открыть папку mods", L"Open the mods folder")}, {IDOK, T(L"Готово", L"Done")}};
     TASKDIALOGCONFIG d{sizeof d};
     d.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
     d.pszWindowTitle = title;
@@ -716,12 +717,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                                              L"Start the game as usual, load story mode and press F3 (or RB + ← on a controller).\n\nFolder: ")) + mods +
                               (pictures.empty() ? std::wstring() : L"\n\n" + pictures);
     d.pszContent = body.c_str();
-    d.cButtons = 2;
+    d.cButtons = 3;
     d.pButtons = done;
-    d.nDefaultButton = IDOK;
+    d.nDefaultButton = 1002;
+    d.pszFooterIcon = TD_INFORMATION_ICON;
+    d.pszFooter = T(L"В канале WorkshopVI первыми выходят новые версии и бета-сборки, там же помощь и голосования за новые функции.",
+                    L"New versions and betas come out first in the WorkshopVI channel, along with help and votes on new features.");
     pressed = 0;
     TaskDialogIndirect(&d, &pressed, nullptr, nullptr);
     if (pressed == 1000) ShellExecuteW(nullptr, L"open", mods.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (pressed == 1002) ShellExecuteW(nullptr, L"open", L"https://t.me/WorkshopVI", nullptr, nullptr, SW_SHOWNORMAL);
     CoUninitialize();
     return 0;
 }

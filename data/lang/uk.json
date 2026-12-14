@@ -2418,6 +2418,12 @@
     "Put out 5 fires in the Firefighter Job.": "Загаси 5 пожеж у роботі пожежником.",
     "Special Delivery": "Особлива доставка",
     "Deliver 10 packages or cars.": "Доправ 10 посилок чи машин.",
-    "The model in its own textures.": "Модель у своїх текстурах."
+    "The model in its own textures.": "Модель у своїх текстурах.",
+    "Version %s is out: close the game and run WorkshopVI-Setup.exe in mods\\WorkshopTrainer (Settings > Updates). What's new: t.me/WorkshopVI": "Вийшла версія %s: закрий гру й запусти WorkshopVI-Setup.exe з mods\\WorkshopTrainer (Налаштування > Оновлення). Що нового: t.me/WorkshopVI",
+    "News, betas, help and votes on new features: opens https://t.me/WorkshopVI in your browser.": "Новини, бета-версії, допомога й голосування за нові функції: відкриє https://t.me/WorkshopVI у браузері.",
+    "Telegram: WorkshopVI": "Telegram: WorkshopVI",
+    "News, new versions and betas first, help and votes on new features. Opens t.me/WorkshopVI in your browser.": "Новини, нові версії та бета-збірки першими, допомога й голосування за нові функції. Відкриє t.me/WorkshopVI у браузері.",
+    "Telegram channel opened in your browser": "Канал у Telegram відкрито в браузері",
+    "News and betas first: t.me/WorkshopVI (main menu > Telegram)": "Новини й бета-версії першими: t.me/WorkshopVI (головне меню > Telegram)"
   }
 }

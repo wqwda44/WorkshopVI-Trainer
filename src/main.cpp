@@ -6,6 +6,8 @@
 #include "workshop_drive.hpp"
 #include "workshop_performance.hpp"
 #include "workshop_cheats.hpp"
+
+#include <shellapi.h>
 #include "workshop_remote.hpp"
 #include "workshop_navigation.hpp"
 #include "workshop_loot.hpp"
@@ -261,7 +263,12 @@ void buildMenus() {
         .link("Achievements", achievementsM, "32 achievements for driving, stunts, challenges and streams, with points and popups.")
         .link("Teleport & Map", map, "Waypoint, bookmarks and the location catalogue.")
         .link("ESP & Camera", camera, "ESP, radar, free camera, first person, hide the game HUD.")
-        .link("Settings", settingsM, "Controls, appearance, hotkeys and diagnostics.");
+        .link("Settings", settingsM, "Controls, appearance, hotkeys and diagnostics.")
+        .action("Telegram: WorkshopVI", "News, new versions and betas first, help and votes on new features. Opens t.me/WorkshopVI in your browser.", [] {
+            ShellExecuteW(nullptr, L"open", L"https://t.me/WorkshopVI", nullptr, nullptr, SW_SHOWNORMAL);
+            util::notify("Telegram channel opened in your browser");
+        })
+        .val([] { return std::string("t.me/WorkshopVI"); });
 }
 
 void uiMain() {
@@ -297,7 +304,7 @@ void uiMain() {
     else
         util::toast(KEROSENE_NAME " v%s · %s · RB + ←", KEROSENE_VERSION_STRING, key.c_str());
 
-    util::toast("WorkshopVI: t.me/WorkshopVI");
+    util::toast("News and betas first: t.me/WorkshopVI (main menu > Telegram)");
 
     bool recovered = false;
     double last = util::now();

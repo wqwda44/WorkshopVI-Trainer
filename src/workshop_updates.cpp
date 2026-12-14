@@ -82,7 +82,7 @@ void tick(double now) {
         util::log("updates: %s is out (this is %s): %s", latest().c_str(), KEROSENE_VERSION_STRING, page().c_str());
         if (!g_told || g_manual) {
             g_told = true;
-            util::notify("Version %s is out: close the game and run WorkshopVI-Setup.exe in mods\\WorkshopTrainer (Settings > Updates)",
+            util::notify("Version %s is out: close the game and run WorkshopVI-Setup.exe in mods\\WorkshopTrainer (Settings > Updates). What's new: t.me/WorkshopVI",
                          latest().c_str());
         }
     } else if (s == UpToDate) {

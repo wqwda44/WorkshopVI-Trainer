@@ -14,6 +14,9 @@
   <a href="../README.md"><b>Русский</b></a>
 </p>
 
+> [!TIP]
+> **[📢 Join WorkshopVI on Telegram](https://t.me/WorkshopVI)** — new versions and betas come out there first, plus help and votes on new features.
+
 ---
 
 ## What it does
